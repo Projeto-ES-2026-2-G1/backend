@@ -4,7 +4,8 @@ services:
     container_name: projeto-es-db
     restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-projeto_es}
       POSTGRES_USER: ${POSTGRES_USER:-projeto_es}

@@ -1,5 +1,5 @@
-# Perfil de testes.
-# A URL do banco é injetada pelo Testcontainers via @ServiceConnection,
+# Perfil de testes (ativado via @ActiveProfiles em AbstractIntegrationTest).
+# A URL do banco é injetada pelo Testcontainers via @DynamicPropertySource,
 # por isso nenhum datasource fixo é declarado aqui.
 spring:
   datasource:
