@@ -1,5 +1,6 @@
 package com.projeto.backend.common.logging;
 
+import com.projeto.backend.AbstractIntegrationTest;
 import com.projeto.backend.common.logging.service.LoggingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class LoggingIntegrationTest {
+class LoggingIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
