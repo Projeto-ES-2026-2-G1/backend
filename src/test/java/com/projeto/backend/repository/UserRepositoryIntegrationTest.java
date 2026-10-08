@@ -34,11 +34,17 @@ class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
 
         assertNotNull(saved.getId(), "id UUID deveria ter sido gerado");
         assertNotNull(saved.getCreatedAt());
-        assertNull(saved.getUpdatedAt(), "updated_at deveria ser nulo antes da primeira atualização");
+        // @UpdateTimestamp carimba também no insert; o nulo só existiria em linha
+        // criada fora da aplicação (ex. script sem a coluna).
+        assertNotNull(saved.getUpdatedAt());
 
         User found = users.findById(saved.getId()).orElseThrow();
         assertEquals("12345678901", found.getDocument());
         assertEquals("maria@example.com", found.getEmail());
+
+        found.setName("Maria Silva Souza");
+        User updated = users.saveAndFlush(found);
+        assertNotNull(updated.getUpdatedAt());
     }
 
     @Test
