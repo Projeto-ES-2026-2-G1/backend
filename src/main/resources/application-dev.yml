@@ -1,0 +1,5 @@
+# Perfil de desenvolvimento local (docker-compose.yml).
+# Herdado de application.yml; sobrescreva aqui apenas o que for específico de dev.
+spring:
+  jpa:
+    show-sql: false

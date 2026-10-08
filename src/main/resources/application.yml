@@ -3,6 +3,26 @@ spring:
     name: backend-service
   profiles:
     active: dev
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/projeto_es}
+    username: ${SPRING_DATASOURCE_USERNAME:projeto_es}
+    password: ${SPRING_DATASOURCE_PASSWORD:projeto_es}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
 server:
   port: 8080
