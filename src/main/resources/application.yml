@@ -4,7 +4,7 @@ spring:
   profiles:
     active: dev
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/projeto_es}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5333/projeto_es}
     username: ${SPRING_DATASOURCE_USERNAME:projeto_es}
     password: ${SPRING_DATASOURCE_PASSWORD:projeto_es}
     driver-class-name: org.postgresql.Driver
