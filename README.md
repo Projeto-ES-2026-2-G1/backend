@@ -58,6 +58,10 @@ docker compose down -v   # apaga container + dados locais
 * Integração: `*IntegrationTest` sobem **um único** Postgres 16 por execução
   (`AbstractIntegrationTest`, padrão singleton + `@DynamicPropertySource`).
 
-> **Solução de problemas:** em Docker Engine ≥ 29 o Testcontainers pode falhar
-> com `client version 1.32 is too old`. Rode com:
-> `JAVA_TOOL_OPTIONS="-Dapi.version=1.43" ./gradlew clean test`
+> **Solução de problemas:** em Docker Engine ≥ 29 o Testcontainers 1.x exige
+> API Docker `≥ 1.44` (senão falha com `client version 1.32 is too old`).
+> O fix já é automático: `src/test/resources/docker-java.properties`
+> (`api.version=1.44`) + `environment "DOCKER_API_VERSION", "1.44"` no `build.gradle`.
+>
+> O Postgres local usa a porta `5333` no host (container `5432`) para não
+> colidir com um Postgres já instalado. Veja `.env.example` (`POSTGRES_PORT`).
