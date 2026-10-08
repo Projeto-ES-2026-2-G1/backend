@@ -14,6 +14,9 @@ ext['testcontainers.version'] = '1.21.3'
 java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 repositories {
@@ -37,6 +40,7 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    environment "DOCKER_API_VERSION", "1.44"
     finalizedBy tasks.named('jacocoTestReport')
 }
 
