@@ -1,0 +1,102 @@
+package com.projeto.backend.repository;
+
+import com.projeto.backend.AbstractIntegrationTest;
+import com.projeto.backend.model.User;
+import jakarta.validation.ConstraintViolationException;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
+
+    // Hash fictício no formato BCrypt: a coluna guarda hash, nunca senha em claro.
+    private static final String PASSWORD_HASH = "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789AB";
+
+    @Autowired
+    private UserRepository users;
+
+    private static User validUser() {
+        return new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", "11999998888");
+    }
+
+    @Test
+    void shouldPersistAndFindUserById() {
+        User saved = users.saveAndFlush(validUser());
+
+        assertNotNull(saved.getId(), "id UUID deveria ter sido gerado");
+        assertNotNull(saved.getCreatedAt());
+        assertNull(saved.getUpdatedAt(), "updated_at deveria ser nulo antes da primeira atualização");
+
+        User found = users.findById(saved.getId()).orElseThrow();
+        assertEquals("12345678901", found.getDocument());
+        assertEquals("maria@example.com", found.getEmail());
+    }
+
+    @Test
+    void shouldFindUserByEmailAndDocument() {
+        users.saveAndFlush(validUser());
+
+        assertTrue(users.findByEmail("maria@example.com").isPresent());
+        assertTrue(users.findByDocument("12345678901").isPresent());
+        assertTrue(users.findByEmail("ausente@example.com").isEmpty());
+        assertTrue(users.findByDocument("98765432100").isEmpty());
+    }
+
+    @Test
+    void shouldRejectDuplicateDocument() {
+        users.saveAndFlush(validUser());
+
+        User duplicate = new User("12345678901", "Outro Nome", PASSWORD_HASH, "outro@example.com", null);
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> users.saveAndFlush(duplicate));
+    }
+
+    @Test
+    void shouldRejectDuplicateEmail() {
+        users.saveAndFlush(validUser());
+
+        User duplicate = new User("98765432100", "Outro Nome", PASSWORD_HASH, "maria@example.com", null);
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> users.saveAndFlush(duplicate));
+    }
+
+    @Test
+    void shouldRejectBlankName() {
+        User invalid = validUser();
+        invalid.setName("  ");
+        assertThrows(ConstraintViolationException.class, () -> users.saveAndFlush(invalid));
+    }
+
+    @Test
+    void shouldRejectInvalidEmail() {
+        User invalid = validUser();
+        invalid.setEmail("nao-e-email");
+        assertThrows(ConstraintViolationException.class, () -> users.saveAndFlush(invalid));
+    }
+
+    @Test
+    void shouldRejectMaskedDocument() {
+        User invalid = validUser();
+        invalid.setDocument("123.456.789-01");
+        assertThrows(ConstraintViolationException.class, () -> users.saveAndFlush(invalid));
+    }
+
+    @Test
+    void shouldPersistUserWithoutPhone() {
+        User withoutPhone = new User("98765432100", "João Souza", PASSWORD_HASH, "joao@example.com", null);
+
+        User saved = users.saveAndFlush(withoutPhone);
+
+        assertNotNull(saved.getId());
+        assertNull(saved.getPhone());
+    }
+}
