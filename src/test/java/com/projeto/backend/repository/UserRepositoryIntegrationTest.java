@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -62,7 +63,7 @@ class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
         users.saveAndFlush(validUser());
 
         User duplicate = new User("12345678901", "Outro Nome", PASSWORD_HASH, "outro@example.com", null);
-        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+        assertThrows(DataIntegrityViolationException.class,
                 () -> users.saveAndFlush(duplicate));
     }
 
@@ -71,7 +72,7 @@ class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
         users.saveAndFlush(validUser());
 
         User duplicate = new User("98765432100", "Outro Nome", PASSWORD_HASH, "maria@example.com", null);
-        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+        assertThrows(DataIntegrityViolationException.class,
                 () -> users.saveAndFlush(duplicate));
     }
 
