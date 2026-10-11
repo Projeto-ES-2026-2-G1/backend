@@ -22,7 +22,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Os rounds só rodam em PRs marcados com a label "Revisão por IA".
+      - name: Testes do gate
+        run: python3 .github/scripts/test_review_verdict.py
+
       - name: Round 1 - deslop
         if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
@@ -85,8 +87,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PR=${{ github.event.pull_request.number }}
-          curl -s -H "Authorization: Bearer $GH_TOKEN" \
+          BASE="https://api.github.com/repos/${{ github.repository }}/issues/${PR}/comments"
+          LAST=$(curl -sS --fail-with-body -D - -o /dev/null \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/issues/${PR}/comments?per_page=100" \
+            "$BASE?per_page=100" \
+            | tr -d '\r' \
+            | sed -n 's/.*[?&]page=\([0-9]*\)>; rel="last".*/\1/p')
+          curl -sS --fail-with-body \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$BASE?per_page=100&page=${LAST:-1}" \
             -o /tmp/pr-comments.json
           python3 .github/scripts/review-verdict.py /tmp/pr-comments.json
