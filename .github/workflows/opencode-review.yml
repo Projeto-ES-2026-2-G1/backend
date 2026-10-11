@@ -22,7 +22,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          persist-credentials: false
 
       - name: Round 1 - deslop
         uses: anomalyco/opencode/github@latest
