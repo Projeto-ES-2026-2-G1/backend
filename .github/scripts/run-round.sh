@@ -10,7 +10,7 @@ mkdir -p "$(dirname "$output_file")"
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$GITHUB_WORKSPACE:/work" -w /work \
-  -e OPENCODE_CONSOLE_TOKEN -e HOME=/tmp/opencode \
+  -e OPENCODE_CONSOLE_TOKEN -e HOME=/work/.opencode-review/home \
   ghcr.io/anomalyco/opencode@sha256:216ad0031f35d39ac7cfe4eb056af5d33c3647f4946641735c579902ecead737 \
   run --standalone -m opencode/longcat-2.5-preview-free \
   "$(cat "$prompt_file")" > "$output_file"
