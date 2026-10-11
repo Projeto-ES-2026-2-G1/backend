@@ -2,7 +2,7 @@ name: opencode-review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 concurrency:
   group: opencode-review-${{ github.event.pull_request.number }}
@@ -22,7 +22,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Os rounds só rodam em PRs marcados com a label "Revisão por IA".
       - name: Round 1 - deslop
+        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
         env:
           OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
@@ -39,6 +41,7 @@ jobs:
             Se não houver nada relevante, diga isso em uma linha.
 
       - name: Round 2 - ponytail-review
+        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
         env:
           OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
@@ -55,6 +58,7 @@ jobs:
             acontece se não corrigir. Ordene do mais grave para o menos grave.
 
       - name: Round 3 - verificar apontamentos
+        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
         uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
         env:
           OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
@@ -69,3 +73,20 @@ jobs:
             Assuma que cada apontamento pode ser falso: confira no código antes de
             concordar. Responda com o resumo final no formato da skill: o que procede
             (por prioridade), o que é falso positivo e o que não deu para verificar.
+            Termine o comentário com uma última linha exatamente neste formato:
+            `VERDICT: BLOCK` se houver ao menos um apontamento confirmado, ou
+            `VERDICT: PASS` caso contrário.
+
+      # Gate: falha o check quando o veredito é BLOCK, travando o merge
+      # (requer "Require status checks" na proteção da main).
+      - name: Gate - bloquear se houver apontamentos confirmados
+        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR=${{ github.event.pull_request.number }}
+          curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${PR}/comments?per_page=100" \
+            -o /tmp/pr-comments.json
+          python3 .github/scripts/review-verdict.py /tmp/pr-comments.json

@@ -1,4 +1,9 @@
-# Quem precisa aprovar mudanças em áreas sensíveis.
+# Who needs to approve changes in sensitive areas.
+# Requires the "Require review from Code Owners" rule active on the main branch
+# (Settings > Branches/Rulesets > main > Require a pull request before merging).
+# All owners must have write access to the repository.
 
+# Automation and process protection: covers the workflow, the CODEOWNERS file
+# itself, and the skills used by the review.
 /.github/    @samubbrando @ab-lins @msadley @NotAdson
 /.opencode/  @samubbrando @ab-lins @msadley @NotAdson
