@@ -7,7 +7,7 @@ procura o ÚLTIMO veredito "VERDICT: BLOCK" ou "VERDICT: PASS" do texto.
 import re
 import sys
 
-VERDICT = re.compile(r"VERDICT:\s*(BLOCK|PASS)")
+VERDICT = re.compile(r"VERDICT: (BLOCK|PASS)")
 
 
 def main() -> int:

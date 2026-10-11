@@ -8,6 +8,7 @@ output_file="$2"
 mkdir -p "$(dirname "$output_file")"
 
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -v "$GITHUB_WORKSPACE:/work" -w /work \
   -e OPENCODE_CONSOLE_TOKEN -e HOME=/tmp/opencode \
   ghcr.io/anomalyco/opencode@sha256:216ad0031f35d39ac7cfe4eb056af5d33c3647f4946641735c579902ecead737 \

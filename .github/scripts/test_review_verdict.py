@@ -36,6 +36,11 @@ class ReviewVerdictTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("::warning::", out)
 
+    def test_verdict_without_space_is_ignored(self):
+        code, out = run_verdict("algo VERDICT:BLOCK no meio do texto\n")
+        self.assertEqual(code, 0)
+        self.assertIn("Veredito: NONE", out)
+
     def test_missing_file_fails(self):
         result = subprocess.run(
             [sys.executable, SCRIPT, "/nonexistent/round3.md"],
