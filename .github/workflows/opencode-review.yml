@@ -1,0 +1,57 @@
+name: opencode-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: # Se for um PR válido
+      github.event.pull_request.draft == false 
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Round 1 - deslop
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: opencode/longcat-2.5-preview-free
+          use_github_token: true
+          prompt: |
+            Carregue a skill @deslop e revise este pull request apenas por essa lente.
+            Aponte comentários desnecessários ou fora do estilo local, checagens defensivas
+            anormais para caminhos de código confiáveis, aninhamento profundo que caberia
+            em early returns e outros padrões inconsistentes com o arquivo.
+            Responda com uma lista de achados no formato `arquivo:linha - problema - ação sugerida`.
+            Se não houver nada relevante, diga isso em uma linha.
+
+      - name: Round 2 - ponytail-review
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: opencode/longcat-2.5-preview-free
+          use_github_token: true
+          prompt: |
+            Carregue a skill @ponytail-review e revise este pull request por essa lente.
+            Avalie nesta ordem: correção, segurança, comportamento sob carga, testes em
+            código de risco, desempenho e o que pode sair por over-engineering (a stdlib,
+            um recurso nativo da plataforma ou uma dependência já instalada resolvem?).
+            Para cada achado: o que o código faz, o que dá errado, como corrigir e o que
+            acontece se não corrigir. Ordene do mais grave para o menos grave.
