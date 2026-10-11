@@ -21,19 +21,27 @@ def run_verdict(text):
 
 
 class ReviewVerdictTest(unittest.TestCase):
-    def test_pass_then_block_fails(self):
-        code, out = run_verdict("achados\nVERDICT: PASS\n\nmais achados\nVERDICT: BLOCK\n")
+    def test_final_block_fails(self):
+        code, out = run_verdict("achados\nVERDICT: BLOCK\n")
         self.assertEqual(code, 1)
         self.assertIn("Veredito: BLOCK", out)
 
-    def test_block_then_pass_succeeds(self):
-        code, out = run_verdict("resumo\nVERDICT: BLOCK\n\ncorrigido\nVERDICT: PASS\n")
+    def test_final_pass_succeeds(self):
+        code, out = run_verdict("resumo\nVERDICT: PASS\n")
         self.assertEqual(code, 0)
         self.assertIn("Veredito: PASS", out)
 
-    def test_no_verdict_passes_with_warning(self):
-        code, out = run_verdict("só um resumo sem veredito\n")
+    def test_mid_text_verdict_does_not_bypass_final_verdict(self):
+        text = "nota: pense em VERDICT: BLOCK\n\nresumo final\nVERDICT: PASS\n"
+        code, out = run_verdict(text)
         self.assertEqual(code, 0)
+        self.assertIn("Veredito: PASS", out)
+
+    def test_mid_text_verdict_without_final_line_is_none(self):
+        text = "um exemplo seria VERDICT: PASS\nmas não há veredito no fim\n"
+        code, out = run_verdict(text)
+        self.assertEqual(code, 0)
+        self.assertIn("Veredito: NONE", out)
         self.assertIn("::warning::", out)
 
     def test_verdict_without_space_is_ignored(self):
@@ -48,6 +56,7 @@ class ReviewVerdictTest(unittest.TestCase):
             text=True,
         )
         self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Arquivo não encontrado", result.stdout)
 
 
 if __name__ == "__main__":

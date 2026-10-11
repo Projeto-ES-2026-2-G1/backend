@@ -3,6 +3,11 @@
 # Uso: run-round.sh <arquivo-de-prompt> <arquivo-de-saida>
 set -euo pipefail
 
+if [ "$#" -ne 2 ]; then
+  echo "uso: run-round.sh <arquivo-de-prompt> <arquivo-de-saida>" >&2
+  exit 2
+fi
+
 prompt_file="$1"
 output_file="$2"
 mkdir -p "$(dirname "$output_file")"
