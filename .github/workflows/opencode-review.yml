@@ -10,7 +10,12 @@ concurrency:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
+
+    env:
+      OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,85 +23,48 @@ jobs:
       issues: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
       - name: Testes do gate
-        run: python3 .github/scripts/test_review_verdict.py
+        run: |
+          python3 .github/scripts/test_review_verdict.py
+          python3 .github/scripts/test_publish_comment.py
+
+      - name: Gerar diff do pull request
+        run: |
+          mkdir -p .opencode-review
+          git diff "${{ github.event.pull_request.base.sha }}...HEAD" > .opencode-review/diff.txt
 
       - name: Round 1 - deslop
-        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
-        uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
-        env:
-          OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          model: opencode/longcat-2.5-preview-free
-          use_github_token: true
-          prompt: |
-            Carregue a skill @deslop e revise este pull request apenas por essa lente.
-            Aponte comentários desnecessários ou fora do estilo local, checagens defensivas
-            anormais para caminhos de código confiáveis, aninhamento profundo que caberia
-            em early returns e outros padrões inconsistentes com o arquivo.
-            Responda com uma lista de achados no formato `arquivo:linha - problema - ação sugerida`.
-            Se não houver nada relevante, diga isso em uma linha.
+        run: .github/scripts/run-round.sh .github/prompts/round1.md .opencode-review/round1.md
 
       - name: Round 2 - ponytail-review
-        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
-        uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
-        env:
-          OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          model: opencode/longcat-2.5-preview-free
-          use_github_token: true
-          prompt: |
-            Carregue a skill @ponytail-review e revise este pull request por essa lente.
-            Avalie nesta ordem: correção, segurança, comportamento sob carga, testes em
-            código de risco, desempenho e o que pode sair por over-engineering (a stdlib,
-            um recurso nativo da plataforma ou uma dependência já instalada resolvem?).
-            Para cada achado: o que o código faz, o que dá errado, como corrigir e o que
-            acontece se não corrigir. Ordene do mais grave para o menos grave.
+        run: .github/scripts/run-round.sh .github/prompts/round2.md .opencode-review/round2.md
 
       - name: Round 3 - verificar apontamentos
-        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
-        uses: anomalyco/opencode/github@77fc88c8ade8e5a620ebbe1197f3a572d29ae91a # github-v1.2.19
-        env:
-          OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          model: opencode/longcat-2.5-preview-free
-          use_github_token: true
-          prompt: |
-            Carregue a skill @verify-findings e avalie os apontamentos feitos nos
-            comentários deste pull request: os dos rounds anteriores e os de revisores
-            humanos.
-            Assuma que cada apontamento pode ser falso: confira no código antes de
-            concordar. Responda com o resumo final no formato da skill: o que procede
-            (por prioridade), o que é falso positivo e o que não deu para verificar.
-            Termine o comentário com uma última linha exatamente neste formato:
-            `VERDICT: BLOCK` se houver ao menos um apontamento confirmado, ou
-            `VERDICT: PASS` caso contrário.
+        run: .github/scripts/run-round.sh .github/prompts/round3.md .opencode-review/round3.md
+
+      - name: Publicar conclusão
+        run: |
+          python3 .github/scripts/publish-comment.py .opencode-review/round3.md \
+            "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            > /tmp/comment.json
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            -d @/tmp/comment.json
 
       # Gate: falha o check quando o veredito é BLOCK, travando o merge
       # (requer "Require status checks" na proteção da main).
-      - name: Gate - bloquear se houver apontamentos confirmados
-        if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          PR=${{ github.event.pull_request.number }}
-          BASE="https://api.github.com/repos/${{ github.repository }}/issues/${PR}/comments"
-          LAST=$(curl -sS --fail-with-body -D - -o /dev/null \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "$BASE?per_page=100" \
-            | tr -d '\r' \
-            | sed -n 's/.*[?&]page=\([0-9]*\)>; rel="last".*/\1/p')
-          curl -sS --fail-with-body \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "$BASE?per_page=100&page=${LAST:-1}" \
-            -o /tmp/pr-comments.json
-          python3 .github/scripts/review-verdict.py /tmp/pr-comments.json
+      - name: Gate - bloquear se houver apontamentos graves
+        run: python3 .github/scripts/review-verdict.py .opencode-review/round3.md
+
+      - name: Artefatos da revisão
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: opencode-review-${{ github.run_id }}
+          path: .opencode-review/

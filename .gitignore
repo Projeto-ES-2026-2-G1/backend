@@ -17,3 +17,6 @@ build/
 .idea/
 *.iml
 .DS_Store
+
+# Artefatos temporários dos rounds de revisão (CI)
+.opencode-review/
