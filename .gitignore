@@ -20,3 +20,4 @@ build/
 
 # Artefatos temporários dos rounds de revisão (CI)
 .opencode-review/
+.env
