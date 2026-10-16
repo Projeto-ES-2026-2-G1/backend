@@ -1,0 +1,14 @@
+# Perfil de testes (ativado via @ActiveProfiles em AbstractIntegrationTest).
+# A URL do banco é injetada pelo Testcontainers via @DynamicPropertySource,
+# por isso nenhum datasource fixo é declarado aqui.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
