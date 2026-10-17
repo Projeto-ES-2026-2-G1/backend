@@ -1,6 +1,7 @@
 package com.projeto.backend.services;
 
 import com.projeto.backend.dto.AccessTokenIssueResponse;
+import com.projeto.backend.exception.InvalidAccessTokenException;
 import com.projeto.backend.model.AccessToken;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.AccessTokenRepository;
@@ -8,14 +9,16 @@ import com.projeto.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -41,8 +44,12 @@ class AccessTokenServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
     private AccessTokenService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new AccessTokenService(accessTokenRepository, userRepository, Duration.ofMinutes(30));
+    }
 
     @Test
     void shouldIssueTokenAndPersistOnlyItsHash() throws Exception {
@@ -78,5 +85,52 @@ class AccessTokenServiceTest {
         assertThrows(EntityNotFoundException.class, () -> service.issueToken(userId));
 
         verify(accessTokenRepository, never()).save(any(AccessToken.class));
+    }
+
+    @Test
+    void shouldRetrieveUserAndRefreshLastRequestTime() throws Exception {
+        String token = "token-value";
+        User user = new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", null);
+        AccessToken accessToken = new AccessToken(hashToken(token), user);
+        Instant previousRequest = Instant.now().minus(Duration.ofMinutes(5));
+        accessToken.setLastRequestedAt(previousRequest);
+        when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
+
+        User retrievedUser = service.retrieveUser(token);
+
+        assertEquals(user, retrievedUser);
+        assertTrue(accessToken.getLastRequestedAt().isAfter(previousRequest));
+        verify(accessTokenRepository).findByTokenHash(hashToken(token));
+    }
+
+    @Test
+    void shouldRejectUnknownToken() throws Exception {
+        String token = "unknown-token";
+        when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.empty());
+
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(token));
+    }
+
+    @Test
+    void shouldRejectExpiredToken() throws Exception {
+        String token = "expired-token";
+        User user = new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", null);
+        AccessToken accessToken = new AccessToken(hashToken(token), user);
+        Instant expiredRequest = Instant.now().minus(Duration.ofMinutes(31));
+        accessToken.setLastRequestedAt(expiredRequest);
+        when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
+
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(token));
+        assertEquals(expiredRequest, accessToken.getLastRequestedAt());
+    }
+
+    @Test
+    void shouldRejectBlankToken() {
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(" "));
+    }
+
+    private static String hashToken(String token) throws Exception {
+        return HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
     }
 }

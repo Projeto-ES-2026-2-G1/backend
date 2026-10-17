@@ -8,6 +8,8 @@ import com.projeto.backend.repository.AccessTokenRepository;
 import com.projeto.backend.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -49,5 +52,25 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
         assertEquals(expectedHash, stored.getTokenHash());
         assertEquals(user.getId(), stored.getUser().getId());
         assertNotNull(issued.createdAt());
+    }
+
+    @Test
+    void shouldRetrieveUserAndPersistLastRequestTime() throws Exception {
+        User user = userRepository.saveAndFlush(
+                new User("12345678902", "João Souza", PASSWORD_HASH, "joao@example.com", null));
+        AccessTokenIssueResponse issued = accessTokenService.issueToken(user.getId());
+        String tokenHash = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(issued.token().getBytes(StandardCharsets.UTF_8)));
+        AccessToken stored = accessTokenRepository.findByTokenHash(tokenHash).orElseThrow();
+        Instant oldRequest = Instant.now().minus(Duration.ofMinutes(5));
+        stored.setLastRequestedAt(oldRequest);
+        accessTokenRepository.flush();
+
+        User retrieved = accessTokenService.retrieveUser(issued.token());
+        accessTokenRepository.flush();
+
+        AccessToken refreshed = accessTokenRepository.findByTokenHash(tokenHash).orElseThrow();
+        assertEquals(user.getId(), retrieved.getId());
+        assertTrue(refreshed.getLastRequestedAt().isAfter(oldRequest));
     }
 }
