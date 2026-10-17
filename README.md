@@ -31,6 +31,9 @@ Endpoints:
 
 * `GET /api/health` → `{status: UP}`
 * `GET /api/health/db` → `{status, database, latencyMs}` (200 UP, 503 DOWN)
+* `POST /api/access-tokens` → emite um token para o `userId` informado.
+* `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}` se
+  válido; tokens inválidos ou expirados retornam 401.
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, ver `.env.example`):
