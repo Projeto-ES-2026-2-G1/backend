@@ -1,6 +1,7 @@
 package com.projeto.backend.services;
 
 import com.projeto.backend.dto.AccessTokenIssueResponse;
+import com.projeto.backend.exception.InvalidAccessTokenException;
 import com.projeto.backend.model.AccessToken;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.AccessTokenRepository;
@@ -10,9 +11,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,10 +28,18 @@ public class AccessTokenService {
 
     private final AccessTokenRepository accessTokenRepository;
     private final UserRepository userRepository;
+    private final Duration idleTimeout;
 
-    public AccessTokenService(AccessTokenRepository accessTokenRepository, UserRepository userRepository) {
+    public AccessTokenService(
+            AccessTokenRepository accessTokenRepository,
+            UserRepository userRepository,
+            @Value("${access-token.idle-timeout:PT30M}") Duration idleTimeout) {
+        if (idleTimeout.isZero() || idleTimeout.isNegative()) {
+            throw new IllegalArgumentException("Access token idle timeout must be positive");
+        }
         this.accessTokenRepository = accessTokenRepository;
         this.userRepository = userRepository;
+        this.idleTimeout = idleTimeout;
     }
 
     @Transactional
@@ -40,6 +52,24 @@ public class AccessTokenService {
         accessTokenRepository.save(accessToken);
 
         return new AccessTokenIssueResponse(token, accessToken.getCreatedAt());
+    }
+
+    @Transactional
+    public User retrieveUser(String token) {
+        if (token == null || token.isBlank()) {
+            throw new InvalidAccessTokenException();
+        }
+
+        AccessToken accessToken = accessTokenRepository.findByTokenHash(hashToken(token))
+                .orElseThrow(InvalidAccessTokenException::new);
+
+        Instant now = Instant.now();
+        if (!accessToken.getLastRequestedAt().plus(idleTimeout).isAfter(now)) {
+            throw new InvalidAccessTokenException();
+        }
+
+        accessToken.setLastRequestedAt(now);
+        return accessToken.getUser();
     }
 
     private String generateToken() {
