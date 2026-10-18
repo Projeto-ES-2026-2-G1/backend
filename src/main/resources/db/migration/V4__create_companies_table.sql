@@ -6,7 +6,9 @@ CREATE TABLE companies (
     cnpj VARCHAR(14) UNIQUE,
     user_id UUID NOT NULL REFERENCES users (id),
     is_primary BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT companies_cnpj_digits CHECK (cnpj IS NULL OR cnpj ~ '^[0-9]{14}$')
+    CONSTRAINT companies_cnpj_digits CHECK (cnpj IS NULL OR cnpj ~ '^[0-9]{14}$'),
+    CONSTRAINT companies_business_type_check
+        CHECK (business_type IN ('COMERCIO', 'SERVICOS', 'INDUSTRIA', 'OUTROS'))
 );
 
 CREATE INDEX companies_user_id_idx ON companies (user_id);

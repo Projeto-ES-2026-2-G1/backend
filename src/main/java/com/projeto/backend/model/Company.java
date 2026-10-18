@@ -2,6 +2,8 @@ package com.projeto.backend.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -34,10 +36,10 @@ public class Company {
     @Column(length = 120)
     private String fantasyName;
 
-    @NotBlank
-    @Size(max = 80)
+    @NotNull
+    @Enumerated(EnumType.STRING)
     @Column(name = "business_type", nullable = false, length = 80)
-    private String businessType;
+    private BusinessType businessType;
 
     @Pattern(regexp = CNPJ_PATTERN)
     @Column(length = 14, unique = true)
@@ -54,7 +56,7 @@ public class Company {
     protected Company() {
     }
 
-    public Company(String name, String fantasyName, String businessType, String cnpj, User user) {
+    public Company(String name, String fantasyName, BusinessType businessType, String cnpj, User user) {
         this.name = name;
         this.fantasyName = fantasyName;
         this.businessType = businessType;
@@ -82,11 +84,11 @@ public class Company {
         this.fantasyName = fantasyName;
     }
 
-    public String getBusinessType() {
+    public BusinessType getBusinessType() {
         return businessType;
     }
 
-    public void setBusinessType(String businessType) {
+    public void setBusinessType(BusinessType businessType) {
         this.businessType = businessType;
     }
 
