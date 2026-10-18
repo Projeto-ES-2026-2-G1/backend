@@ -31,6 +31,7 @@ Endpoints:
 
 * `GET /api/health` → `{status: UP}`
 * `GET /api/health/db` → `{status, database, latencyMs}` (200 UP, 503 DOWN)
+* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, ver `.env.example`):
