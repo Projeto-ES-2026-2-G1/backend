@@ -37,13 +37,33 @@ public class CompanyServiceImpl implements CompanyService {
         company.setPrimaryCompany(request.primaryCompany());
 
         Company saved = companyRepository.save(company);
+        return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyResponse updateCompany(UUID userId, UUID companyId, CompanyCreateRequest request) {
+        Company company = companyRepository.findByIdAndUser_Id(companyId, userId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Company not found for user: " + companyId));
+
+        company.setName(request.name());
+        company.setFantasyName(request.fantasyName());
+        company.setBusinessType(request.businessType());
+        company.setCnpj(request.cnpj());
+        company.setPrimaryCompany(request.primaryCompany());
+
+        return toResponse(companyRepository.save(company));
+    }
+
+    private CompanyResponse toResponse(Company saved) {
         return new CompanyResponse(
                 saved.getId(),
                 saved.getName(),
                 saved.getFantasyName(),
                 saved.getBusinessType(),
                 saved.getCnpj(),
-                user.getId(),
+                saved.getUser().getId(),
                 saved.isPrimaryCompany());
     }
 }

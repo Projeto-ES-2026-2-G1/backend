@@ -7,4 +7,6 @@ import java.util.UUID;
 public interface CompanyService {
 
     CompanyResponse createCompany(UUID userId, CompanyCreateRequest request);
+
+    CompanyResponse updateCompany(UUID userId, UUID companyId, CompanyCreateRequest request);
 }
