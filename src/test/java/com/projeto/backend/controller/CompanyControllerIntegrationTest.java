@@ -17,7 +17,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -110,5 +112,89 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldUpdateCompanyOwnedByUser() throws Exception {
+        User user = createUser();
+        Company company = companies.saveAndFlush(new Company(
+                "Nome antigo",
+                "Fantasia antiga",
+                BusinessType.COMERCIO,
+                null,
+                user));
+        String request = """
+                {
+                  "name": "Nome atualizado",
+                  "fantasyName": "Fantasia atualizada",
+                  "businessType": "SERVICOS",
+                  "primaryCompany": true
+                }
+                """;
+
+        mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(company.getId().toString()))
+                .andExpect(jsonPath("$.name").value("Nome atualizado"))
+                .andExpect(jsonPath("$.fantasyName").value("Fantasia atualizada"))
+                .andExpect(jsonPath("$.businessType").value("SERVICOS"))
+                .andExpect(jsonPath("$.primaryCompany").value(true));
+
+        Company updated = companies.findById(company.getId()).orElseThrow();
+        assertEquals("Nome atualizado", updated.getName());
+        assertEquals(BusinessType.SERVICOS, updated.getBusinessType());
+        assertNull(updated.getCnpj());
+    }
+
+    @Test
+    void shouldNotUpdateCompanyOwnedByAnotherUser() throws Exception {
+        User owner = createUser();
+        User anotherUser = createUser();
+        Company company = companies.saveAndFlush(new Company(
+                "Empresa do proprietário",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                owner));
+        String request = """
+                {
+                  "name": "Tentativa de alteração",
+                  "businessType": "OUTROS"
+                }
+                """;
+
+        mockMvc.perform(put(
+                        "/api/users/{userId}/companies/{companyId}",
+                        anotherUser.getId(),
+                        company.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isNotFound());
+
+        assertEquals("Empresa do proprietário", companies.findById(company.getId()).orElseThrow().getName());
+    }
+
+    @Test
+    void shouldRejectInvalidCompanyUpdate() throws Exception {
+        User user = createUser();
+        Company company = companies.saveAndFlush(new Company(
+                "Empresa",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                user));
+        String request = """
+                {
+                  "name": "Nome",
+                  "businessType": "TIPO_INVALIDO"
+                }
+                """;
+
+        mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest());
     }
 }
