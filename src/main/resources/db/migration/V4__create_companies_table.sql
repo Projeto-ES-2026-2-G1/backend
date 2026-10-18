@@ -1,0 +1,12 @@
+CREATE TABLE companies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(120) NOT NULL,
+    fantasy_name VARCHAR(120),
+    business_type VARCHAR(80) NOT NULL,
+    cnpj VARCHAR(14) UNIQUE,
+    user_id UUID NOT NULL REFERENCES users (id),
+    is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT companies_cnpj_digits CHECK (cnpj IS NULL OR cnpj ~ '^[0-9]{14}$')
+);
+
+CREATE INDEX companies_user_id_idx ON companies (user_id);
