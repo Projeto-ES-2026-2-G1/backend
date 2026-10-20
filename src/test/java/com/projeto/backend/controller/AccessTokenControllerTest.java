@@ -51,7 +51,8 @@ class AccessTokenControllerTest {
         mockMvc.perform(post("/api/access-tokens")
                         .contentType("application/json")
                         .content("{}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed"));
     }
 
     @Test
@@ -85,6 +86,7 @@ class AccessTokenControllerTest {
         mockMvc.perform(post("/api/access-tokens/redeem")
                         .contentType("application/json")
                         .content("{\"token\":\" \"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed"));
     }
 }
