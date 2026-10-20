@@ -5,7 +5,7 @@
 CREATE TABLE access_tokens (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token_hash VARCHAR(64) NOT NULL UNIQUE,
-    user_id UUID NOT NULL REFERENCES users(id),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_requested_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
