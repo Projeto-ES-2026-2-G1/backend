@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -88,17 +89,19 @@ class AccessTokenServiceTest {
     }
 
     @Test
-    void shouldRetrieveUserAndRefreshLastRequestTime() throws Exception {
+    void shouldRetrieveUserIdAndRefreshLastRequestTime() throws Exception {
         String token = "token-value";
-        User user = new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", null);
+        UUID userId = UUID.randomUUID();
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
         AccessToken accessToken = new AccessToken(hashToken(token), user);
         Instant previousRequest = Instant.now().minus(Duration.ofMinutes(5));
         accessToken.setLastRequestedAt(previousRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
 
-        User retrievedUser = service.retrieveUser(token);
+        UUID retrievedUserId = service.retrieveUserId(token);
 
-        assertEquals(user, retrievedUser);
+        assertEquals(userId, retrievedUserId);
         assertTrue(accessToken.getLastRequestedAt().isAfter(previousRequest));
         verify(accessTokenRepository).findByTokenHash(hashToken(token));
     }
@@ -108,7 +111,7 @@ class AccessTokenServiceTest {
         String token = "unknown-token";
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.empty());
 
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(token));
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(token));
     }
 
     @Test
@@ -120,13 +123,13 @@ class AccessTokenServiceTest {
         accessToken.setLastRequestedAt(expiredRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
 
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(token));
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(token));
         assertEquals(expiredRequest, accessToken.getLastRequestedAt());
     }
 
     @Test
     void shouldRejectBlankToken() {
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUser(" "));
+        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(" "));
     }
 
     private static String hashToken(String token) throws Exception {

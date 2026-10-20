@@ -4,7 +4,6 @@ import com.projeto.backend.dto.AccessTokenRedeemRequest;
 import com.projeto.backend.dto.AccessTokenIssueRequest;
 import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.dto.AccessTokenRedemptionResponse;
-import com.projeto.backend.model.User;
 import com.projeto.backend.services.AccessTokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,7 +41,7 @@ public class AccessTokenController {
     @Operation(summary = "Resgata um token e retorna o ID do usuário associado")
     public ResponseEntity<AccessTokenRedemptionResponse> redeem(
             @Valid @RequestBody AccessTokenRedeemRequest request) {
-        User user = accessTokenService.retrieveUser(request.token());
-        return ResponseEntity.ok(new AccessTokenRedemptionResponse(user.getId()));
+        return ResponseEntity.ok(
+                new AccessTokenRedemptionResponse(accessTokenService.retrieveUserId(request.token())));
     }
 }

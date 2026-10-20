@@ -55,7 +55,7 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldRetrieveUserAndPersistLastRequestTime() throws Exception {
+    void shouldRetrieveUserIdAndPersistLastRequestTime() throws Exception {
         User user = userRepository.saveAndFlush(
                 new User("12345678902", "João Souza", PASSWORD_HASH, "joao@example.com", null));
         AccessTokenIssueResponse issued = accessTokenService.issueToken(user.getId());
@@ -66,11 +66,11 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
         stored.setLastRequestedAt(oldRequest);
         accessTokenRepository.flush();
 
-        User retrieved = accessTokenService.retrieveUser(issued.token());
+        var retrievedUserId = accessTokenService.retrieveUserId(issued.token());
         accessTokenRepository.flush();
 
         AccessToken refreshed = accessTokenRepository.findByTokenHash(tokenHash).orElseThrow();
-        assertEquals(user.getId(), retrieved.getId());
+        assertEquals(user.getId(), retrievedUserId);
         assertTrue(refreshed.getLastRequestedAt().isAfter(oldRequest));
     }
 }

@@ -55,7 +55,7 @@ public class AccessTokenService {
     }
 
     @Transactional
-    public User retrieveUser(String token) {
+    public UUID retrieveUserId(String token) {
         if (token == null || token.isBlank()) {
             throw new InvalidAccessTokenException();
         }
@@ -69,7 +69,7 @@ public class AccessTokenService {
         }
 
         accessToken.setLastRequestedAt(now);
-        return accessToken.getUser();
+        return accessToken.getUser().getId();
     }
 
     private String generateToken() {

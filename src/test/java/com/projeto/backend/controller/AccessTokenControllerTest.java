@@ -3,7 +3,6 @@ package com.projeto.backend.controller;
 import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.exception.InvalidAccessTokenException;
-import com.projeto.backend.model.User;
 import com.projeto.backend.services.AccessTokenService;
 import java.time.Instant;
 import java.util.UUID;
@@ -15,7 +14,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,9 +57,7 @@ class AccessTokenControllerTest {
     @Test
     void shouldRedeemTokenAndReturnAssociatedUserId() throws Exception {
         UUID userId = UUID.randomUUID();
-        User user = mock(User.class);
-        when(user.getId()).thenReturn(userId);
-        when(accessTokenService.retrieveUser("secret-token")).thenReturn(user);
+        when(accessTokenService.retrieveUserId("secret-token")).thenReturn(userId);
 
         mockMvc.perform(post("/api/access-tokens/redeem")
                         .contentType("application/json")
@@ -70,12 +66,12 @@ class AccessTokenControllerTest {
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.password").doesNotExist());
 
-        verify(accessTokenService).retrieveUser("secret-token");
+        verify(accessTokenService).retrieveUserId("secret-token");
     }
 
     @Test
     void shouldReturnUnauthorizedForInvalidToken() throws Exception {
-        when(accessTokenService.retrieveUser("bad-token")).thenThrow(new InvalidAccessTokenException());
+        when(accessTokenService.retrieveUserId("bad-token")).thenThrow(new InvalidAccessTokenException());
 
         mockMvc.perform(post("/api/access-tokens/redeem")
                         .contentType("application/json")
