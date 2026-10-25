@@ -59,6 +59,42 @@ class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldFindUserByIdentifierByCpf() {
+        User saved = users.saveAndFlush(validUser());
+
+        User found = users.findByIdentifier("12345678901").orElseThrow();
+
+        assertEquals(saved.getId(), found.getId());
+    }
+
+    @Test
+    void shouldFindUserByIdentifierByCnpj() {
+        User company = new User("12345678000190", "Empresa Ltda", PASSWORD_HASH, "empresa@example.com", null);
+        User saved = users.saveAndFlush(company);
+
+        User found = users.findByIdentifier("12345678000190").orElseThrow();
+
+        assertEquals(saved.getId(), found.getId());
+    }
+
+    @Test
+    void shouldFindUserByIdentifierByEmail() {
+        User saved = users.saveAndFlush(validUser());
+
+        User found = users.findByIdentifier("maria@example.com").orElseThrow();
+
+        assertEquals(saved.getId(), found.getId());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenIdentifierIsUnknown() {
+        users.saveAndFlush(validUser());
+
+        assertTrue(users.findByIdentifier("98765432100").isEmpty());
+        assertTrue(users.findByIdentifier("ausente@example.com").isEmpty());
+    }
+
+    @Test
     void shouldRejectDuplicateDocument() {
         users.saveAndFlush(validUser());
 
