@@ -12,3 +12,7 @@ CREATE TABLE companies (
 );
 
 CREATE INDEX companies_user_id_idx ON companies (user_id);
+
+CREATE UNIQUE INDEX companies_one_primary_per_user_idx
+    ON companies (user_id)
+    WHERE is_primary = TRUE;

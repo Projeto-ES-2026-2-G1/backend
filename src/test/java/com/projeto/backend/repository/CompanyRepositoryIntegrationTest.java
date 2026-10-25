@@ -54,6 +54,22 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldRejectMoreThanOnePrimaryCompanyForSameUser() {
+        User owner = createUser("12345678902", "maria2@example.com");
+        companies.saveAndFlush(
+                new Company("Empresa principal", null, BusinessType.COMERCIO, null, true, owner));
+        Company anotherPrimary = new Company(
+                "Outra empresa principal",
+                null,
+                BusinessType.SERVICOS,
+                null,
+                true,
+                owner);
+
+        assertThrows(DataIntegrityViolationException.class, () -> companies.saveAndFlush(anotherPrimary));
+    }
+
+    @Test
     void shouldAllowCompanyWithoutCnpj() {
         User owner = createUser("98765432100", "joao@example.com");
 
