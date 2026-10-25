@@ -5,15 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.projeto.backend.AbstractIntegrationTest;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.UserRepository;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,14 +25,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-// O container do Testcontainers é compartilhado entre as classes; a transação
-// de teste desfaz usuários e tokens criados, sem interferir nos testes que
-// assumem tabelas vazias (ex.: AccessTokenServiceIntegrationTest).
-@Transactional
+// O container do Testcontainers é compartilhado entre as classes; cada teste
+// usa dados únicos e o @AfterEach remove os usuários criados (os tokens saem
+// por ON DELETE CASCADE), sem depender de rollback transacional.
 class AuthLoginIntegrationTest extends AbstractIntegrationTest {
 
     private static final String PASSWORD = "senha123";
     private static final String WRONG_PASSWORD = "senha-errada";
+    // Hash BCrypt de "senha123" com custo 10, gerado fora do encoder sob teste.
+    private static final String PASSWORD_HASH =
+            "$2a$10$8K8YViqza84d7zLBdnN2y.G2nJkZ4qcL03YWVwpzmkdhzfUemXsUa";
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,10 +43,17 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private ObjectMapper objectMapper;
+
+    private final List<UUID> createdUserIds = new ArrayList<>();
+
+    @AfterEach
+    void cleanUpCreatedUsers() {
+        if (!createdUserIds.isEmpty()) {
+            userRepository.deleteAllById(createdUserIds);
+            createdUserIds.clear();
+        }
+    }
 
     @Test
     void shouldLoginByDocumentAndRedeemToken() throws Exception {
@@ -89,8 +100,10 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     }
 
     private User seedUser(String document, String email) {
-        return userRepository.saveAndFlush(
-                new User(document, "Usuário de Teste", passwordEncoder.encode(PASSWORD), email, null));
+        User user = userRepository.saveAndFlush(
+                new User(document, "Usuário de Teste", PASSWORD_HASH, email, null));
+        createdUserIds.add(user.getId());
+        return user;
     }
 
     private MvcResult login(String identifier, String password) throws Exception {
