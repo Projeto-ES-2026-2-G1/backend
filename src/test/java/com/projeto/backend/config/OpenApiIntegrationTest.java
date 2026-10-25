@@ -28,6 +28,8 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/access-tokens/redeem'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.password.writeOnly")
-                        .value(true));
+                        .value(true))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists());
     }
 }

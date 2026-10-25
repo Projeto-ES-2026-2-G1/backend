@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +40,7 @@ class AuthControllerTest {
                         .contentType("application/json")
                         .content("{\"identifier\":\"12345678901\",\"password\":\"senha123\"}"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.token").value("secret-token"))
                 .andExpect(jsonPath("$.createdAt").value("2026-10-25T12:00:00Z"))
                 .andExpect(jsonPath("$.password").doesNotExist());
@@ -75,6 +77,17 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/login")
                         .contentType("application/json")
                         .content("{\"identifier\":\"12345678901\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed"));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void shouldReturnBadRequestForMalformedJson() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType("application/json")
+                        .content("{invalid-json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Request validation failed"));
 
