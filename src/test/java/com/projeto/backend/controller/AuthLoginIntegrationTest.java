@@ -1,0 +1,103 @@
+package com.projeto.backend.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.projeto.backend.AbstractIntegrationTest;
+import com.projeto.backend.model.User;
+import com.projeto.backend.repository.UserRepository;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+// O container do Testcontainers é compartilhado entre as classes; a transação
+// de teste desfaz usuários e tokens criados, sem interferir nos testes que
+// assumem tabelas vazias (ex.: AccessTokenServiceIntegrationTest).
+@Transactional
+class AuthLoginIntegrationTest extends AbstractIntegrationTest {
+
+    private static final String PASSWORD = "senha123";
+    private static final String WRONG_PASSWORD = "senha-errada";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void shouldLoginByDocumentAndRedeemToken() throws Exception {
+        User user = seedUser("11122233344", "login.cpf@example.com");
+
+        MvcResult login = login(user.getDocument(), PASSWORD);
+
+        assertEquals(200, login.getResponse().getStatus());
+        JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
+        assertFalse(body.get("token").asText().isBlank());
+        assertFalse(body.get("createdAt").asText().isBlank());
+        assertFalse(body.has("password"));
+
+        mockMvc.perform(post("/api/access-tokens/redeem")
+                        .contentType("application/json")
+                        .content("{\"token\":\"" + body.get("token").asText() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(user.getId().toString()));
+    }
+
+    @Test
+    void shouldLoginByEmail() throws Exception {
+        User user = seedUser("22233344455", "login.email@example.com");
+
+        MvcResult login = login(user.getEmail(), PASSWORD);
+
+        assertEquals(200, login.getResponse().getStatus());
+        JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
+        assertFalse(body.get("token").asText().isBlank());
+    }
+
+    @Test
+    void shouldReturnIdenticalUnauthorizedBodyForWrongPasswordAndUnknownIdentifier() throws Exception {
+        User user = seedUser("33344455566", "login.fail@example.com");
+
+        MvcResult wrongPassword = login(user.getDocument(), WRONG_PASSWORD);
+        MvcResult unknownIdentifier = login("99977766655", PASSWORD);
+
+        assertEquals(401, wrongPassword.getResponse().getStatus());
+        assertEquals(401, unknownIdentifier.getResponse().getStatus());
+        assertEquals("{\"error\":\"Invalid credentials\"}", wrongPassword.getResponse().getContentAsString());
+        assertEquals(wrongPassword.getResponse().getContentAsString(),
+                unknownIdentifier.getResponse().getContentAsString());
+    }
+
+    private User seedUser(String document, String email) {
+        return userRepository.saveAndFlush(
+                new User(document, "Usuário de Teste", passwordEncoder.encode(PASSWORD), email, null));
+    }
+
+    private MvcResult login(String identifier, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/login")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("identifier", identifier, "password", password))))
+                .andReturn();
+    }
+}
