@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -179,6 +180,32 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         assertEquals("Nome atualizado", updated.getName());
         assertEquals(BusinessType.SERVICOS, updated.getBusinessType());
         assertEquals(cnpj, updated.getCnpj());
+    }
+
+    @Test
+    void shouldKeepPrimaryCompanyWhenUpdateOmitsPrimaryCompany() throws Exception {
+        User user = createUser();
+        Company company = companies.saveAndFlush(new Company(
+                "Empresa principal",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true,
+                user));
+        String request = """
+                {
+                  "name": "Empresa principal atualizada",
+                  "businessType": "COMERCIO"
+                }
+                """;
+
+        mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.primaryCompany").value(true));
+
+        assertTrue(companies.findById(company.getId()).orElseThrow().isPrimaryCompany());
     }
 
     @Test

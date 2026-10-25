@@ -38,7 +38,7 @@ public class CompanyServiceImpl implements CompanyService {
                 request.fantasyName(),
                 request.businessType(),
                 request.cnpj(),
-                request.primaryCompany(),
+                Boolean.TRUE.equals(request.primaryCompany()),
                 user);
 
         Company saved = companyRepository.save(company);
@@ -60,7 +60,9 @@ public class CompanyServiceImpl implements CompanyService {
         company.setFantasyName(request.fantasyName());
         company.setBusinessType(request.businessType());
         company.setCnpj(request.cnpj());
-        company.setPrimaryCompany(request.primaryCompany());
+        if (request.primaryCompany() != null) {
+            company.setPrimaryCompany(request.primaryCompany());
+        }
 
         return toResponse(companyRepository.save(company));
     }

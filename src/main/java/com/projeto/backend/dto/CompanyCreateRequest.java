@@ -11,6 +11,6 @@ public record CompanyCreateRequest(
         @Size(max = 120) String fantasyName,
         @NotNull BusinessType businessType,
         @Pattern(regexp = "^\\d{14}$") String cnpj,
-        boolean primaryCompany
+        Boolean primaryCompany
 ) {
 }
