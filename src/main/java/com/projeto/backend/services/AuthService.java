@@ -1,0 +1,44 @@
+package com.projeto.backend.services;
+
+import com.projeto.backend.dto.AccessTokenIssueResponse;
+import com.projeto.backend.exception.InvalidCredentialsException;
+import com.projeto.backend.model.User;
+import com.projeto.backend.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenService accessTokenService;
+    private final String dummyHash;
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AccessTokenService accessTokenService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.accessTokenService = accessTokenService;
+        this.dummyHash = passwordEncoder.encode("invalid-credentials");
+    }
+
+    @Transactional
+    public AccessTokenIssueResponse login(String identifier, String password) {
+        User user = userRepository.findByIdentifier(identifier.trim()).orElse(null);
+
+        // Usuário inexistente também paga uma rodada de BCrypt, para não vazar
+        // a existência da conta pelo tempo de resposta.
+        String hash = (user != null) ? user.getPassword() : dummyHash;
+        boolean passwordMatches = passwordEncoder.matches(password, hash);
+
+        if (user == null || !passwordMatches) {
+            throw new InvalidCredentialsException();
+        }
+
+        return accessTokenService.issueToken(user.getId());
+    }
+}
