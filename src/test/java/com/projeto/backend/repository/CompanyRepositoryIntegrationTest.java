@@ -14,7 +14,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -43,19 +42,14 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldPersistCompanyAndFindItByOwner() {
         User owner = createUser("12345678901", "maria@example.com");
-        Company company = new Company("Empresa Maria", "Maria Store", BusinessType.COMERCIO, null, owner);
+        Company company = new Company("Empresa Maria", "Maria Store", BusinessType.COMERCIO, null, true, owner);
 
         Company saved = companies.saveAndFlush(company);
 
         assertNotNull(saved.getId());
-        assertFalse(saved.isPrimaryCompany());
+        assertTrue(saved.isPrimaryCompany());
         assertEquals(owner.getId(), saved.getUser().getId());
         assertEquals(List.of(saved), companies.findAllByUser_Id(owner.getId()));
-        assertTrue(companies.findAllByUser_IdAndPrimaryCompanyTrue(owner.getId()).isEmpty());
-
-        saved.setPrimaryCompany(true);
-        companies.saveAndFlush(saved);
-
         assertEquals(List.of(saved), companies.findAllByUser_IdAndPrimaryCompanyTrue(owner.getId()));
     }
 
@@ -64,7 +58,7 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
         User owner = createUser("98765432100", "joao@example.com");
 
         Company saved = companies.saveAndFlush(
-                new Company("Empresa João", null, BusinessType.SERVICOS, null, owner));
+                new Company("Empresa João", null, BusinessType.SERVICOS, null, false, owner));
 
         assertNull(saved.getCnpj());
     }
@@ -72,7 +66,7 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldRejectInvalidCnpj() {
         User owner = createUser("11122233344", "ana@example.com");
-        Company invalid = new Company("Empresa Ana", null, BusinessType.COMERCIO, "12.345.678/0001-90", owner);
+        Company invalid = new Company("Empresa Ana", null, BusinessType.COMERCIO, "12.345.678/0001-90", false, owner);
 
         assertThrows(ConstraintViolationException.class, () -> companies.saveAndFlush(invalid));
     }
@@ -80,8 +74,8 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldRejectDuplicateCnpj() {
         User owner = createUser("22233344455", "carlos@example.com");
-        companies.saveAndFlush(new Company("Empresa A", null, BusinessType.COMERCIO, "12345678000190", owner));
-        Company duplicate = new Company("Empresa B", null, BusinessType.SERVICOS, "12345678000190", owner);
+        companies.saveAndFlush(new Company("Empresa A", null, BusinessType.COMERCIO, "12345678000190", false, owner));
+        Company duplicate = new Company("Empresa B", null, BusinessType.SERVICOS, "12345678000190", false, owner);
 
         assertThrows(DataIntegrityViolationException.class, () -> companies.saveAndFlush(duplicate));
     }
@@ -96,6 +90,7 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
                     null,
                     businessType,
                     null,
+                    false,
                     owner));
         }
 
@@ -116,7 +111,7 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldRejectMissingBusinessType() {
         User owner = createUser("55566677788", "missing-business-type@example.com");
-        Company invalid = new Company("Empresa", null, null, null, owner);
+        Company invalid = new Company("Empresa", null, null, null, false, owner);
 
         assertThrows(ConstraintViolationException.class, () -> companies.saveAndFlush(invalid));
     }

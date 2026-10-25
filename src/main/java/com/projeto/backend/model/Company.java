@@ -56,11 +56,18 @@ public class Company {
     protected Company() {
     }
 
-    public Company(String name, String fantasyName, BusinessType businessType, String cnpj, User user) {
+    public Company(
+            String name,
+            String fantasyName,
+            BusinessType businessType,
+            String cnpj,
+            boolean primaryCompany,
+            User user) {
         this.name = name;
         this.fantasyName = fantasyName;
         this.businessType = businessType;
         this.cnpj = cnpj;
+        this.primaryCompany = primaryCompany;
         this.user = user;
     }
 

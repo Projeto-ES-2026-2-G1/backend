@@ -33,8 +33,8 @@ public class CompanyServiceImpl implements CompanyService {
                 request.fantasyName(),
                 request.businessType(),
                 request.cnpj(),
+                request.primaryCompany(),
                 user);
-        company.setPrimaryCompany(request.primaryCompany());
 
         Company saved = companyRepository.save(company);
         return toResponse(saved);

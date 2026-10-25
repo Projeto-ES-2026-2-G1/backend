@@ -122,6 +122,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 "Fantasia antiga",
                 BusinessType.COMERCIO,
                 null,
+                false,
                 user));
         String request = """
                 {
@@ -157,6 +158,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 null,
                 BusinessType.COMERCIO,
                 null,
+                false,
                 owner));
         String request = """
                 {
@@ -184,6 +186,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 null,
                 BusinessType.COMERCIO,
                 null,
+                false,
                 user));
         String request = """
                 {
