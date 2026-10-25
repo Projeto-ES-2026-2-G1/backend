@@ -70,6 +70,21 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldDeleteCompaniesWhenOwnerIsDeleted() {
+        User owner = createUser("12345678903", "maria3@example.com");
+        Company company = companies.saveAndFlush(
+                new Company("Empresa Maria", null, BusinessType.COMERCIO, null, false, owner));
+
+        jdbcTemplate.update("DELETE FROM users WHERE id = ?", owner.getId());
+
+        Integer remainingCompanies = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM companies WHERE id = ?",
+                Integer.class,
+                company.getId());
+        assertEquals(0, remainingCompanies);
+    }
+
+    @Test
     void shouldAllowCompanyWithoutCnpj() {
         User owner = createUser("98765432100", "joao@example.com");
 
