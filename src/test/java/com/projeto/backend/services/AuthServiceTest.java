@@ -1,5 +1,9 @@
 package com.projeto.backend.services;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.exception.InvalidCredentialsException;
 import com.projeto.backend.model.User;
@@ -12,10 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -125,6 +132,38 @@ class AuthServiceTest {
                 () -> service.login(EMAIL, PASSWORD)).getMessage();
 
         assertEquals(wrongPasswordMessage, unknownIdentifierMessage);
+    }
+
+    @Test
+    void shouldMaskIdentifierForLogs() {
+        assertEquals("***", AuthService.maskIdentifier(null));
+        assertEquals("***", AuthService.maskIdentifier("12345"));
+        assertEquals("123***01", AuthService.maskIdentifier(DOCUMENT));
+        assertEquals("mar***om", AuthService.maskIdentifier(EMAIL));
+    }
+
+    @Test
+    void shouldLogMaskedIdentifierOnFailedLogin() {
+        User user = userWithPassword();
+        when(userRepository.findByIdentifier(DOCUMENT)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
+
+        Logger logger = (Logger) LoggerFactory.getLogger(AuthService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            assertThrows(InvalidCredentialsException.class, () -> service.login(DOCUMENT, PASSWORD));
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertEquals(1, appender.list.size());
+        ILoggingEvent event = appender.list.get(0);
+        assertEquals(Level.WARN, event.getLevel());
+        assertTrue(event.getFormattedMessage().contains("123***01"));
+        assertFalse(event.getFormattedMessage().contains(DOCUMENT));
+        assertFalse(event.getFormattedMessage().contains(PASSWORD));
     }
 
     @Test
