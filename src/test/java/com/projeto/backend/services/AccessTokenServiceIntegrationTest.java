@@ -50,10 +50,9 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
         AccessTokenIssueResponse issued = accessTokenService.issueToken(user.getId());
         accessTokenRepository.flush();
 
-        AccessToken stored = accessTokenRepository.findAll().getFirst();
         String expectedHash = HexFormat.of().formatHex(
                 MessageDigest.getInstance("SHA-256").digest(issued.token().getBytes(StandardCharsets.UTF_8)));
-        assertEquals(expectedHash, stored.getTokenHash());
+        AccessToken stored = accessTokenRepository.findByTokenHash(expectedHash).orElseThrow();
         assertEquals(user.getId(), stored.getUser().getId());
         assertNotNull(issued.createdAt());
     }
