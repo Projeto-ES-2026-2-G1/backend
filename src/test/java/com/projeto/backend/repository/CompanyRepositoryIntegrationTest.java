@@ -6,12 +6,13 @@ import com.projeto.backend.model.Company;
 import com.projeto.backend.model.User;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,6 +38,10 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
 
     private User createUser(String document, String email) {
         return users.saveAndFlush(new User(document, "Maria Silva", PASSWORD_HASH, email, null));
+    }
+
+    private String uniqueCnpj() {
+        return String.format("%014d", ThreadLocalRandom.current().nextLong(100_000_000_000_000L));
     }
 
     @Test
@@ -105,8 +110,9 @@ class CompanyRepositoryIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldRejectDuplicateCnpj() {
         User owner = createUser("22233344455", "carlos@example.com");
-        companies.saveAndFlush(new Company("Empresa A", null, BusinessType.COMERCIO, "12345678000190", false, owner));
-        Company duplicate = new Company("Empresa B", null, BusinessType.SERVICOS, "12345678000190", false, owner);
+        String cnpj = uniqueCnpj();
+        companies.saveAndFlush(new Company("Empresa A", null, BusinessType.COMERCIO, cnpj, false, owner));
+        Company duplicate = new Company("Empresa B", null, BusinessType.SERVICOS, cnpj, false, owner);
 
         assertThrows(DataIntegrityViolationException.class, () -> companies.saveAndFlush(duplicate));
     }

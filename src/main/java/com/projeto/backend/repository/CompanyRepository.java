@@ -13,4 +13,8 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
     List<Company> findAllByUser_IdAndPrimaryCompanyTrue(UUID userId);
 
     Optional<Company> findByIdAndUser_Id(UUID id, UUID userId);
+
+    boolean existsByCnpj(String cnpj);
+
+    boolean existsByCnpjAndIdNot(String cnpj, UUID id);
 }

@@ -34,8 +34,8 @@ Endpoints:
 * `POST /api/access-tokens` → emite um token para o `userId` informado.
 * `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}` se
   válido; tokens inválidos ou expirados retornam 401.
-* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir).
-* `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário).
+* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir; 409 se o CNPJ já estiver cadastrado).
+* `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário; 409 se o CNPJ já estiver cadastrado em outra empresa).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, ver `.env.example`):

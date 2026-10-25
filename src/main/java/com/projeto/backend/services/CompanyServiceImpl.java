@@ -2,6 +2,7 @@ package com.projeto.backend.services;
 
 import com.projeto.backend.dto.CompanyCreateRequest;
 import com.projeto.backend.dto.CompanyResponse;
+import com.projeto.backend.exception.DuplicateCnpjException;
 import com.projeto.backend.model.Company;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.CompanyRepository;
@@ -28,6 +29,10 @@ public class CompanyServiceImpl implements CompanyService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found: " + userId));
 
+        if (request.cnpj() != null && companyRepository.existsByCnpj(request.cnpj())) {
+            throw new DuplicateCnpjException(request.cnpj());
+        }
+
         Company company = new Company(
                 request.name(),
                 request.fantasyName(),
@@ -46,6 +51,10 @@ public class CompanyServiceImpl implements CompanyService {
         Company company = companyRepository.findByIdAndUser_Id(companyId, userId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Company not found for user: " + companyId));
+
+        if (request.cnpj() != null && companyRepository.existsByCnpjAndIdNot(request.cnpj(), companyId)) {
+            throw new DuplicateCnpjException(request.cnpj());
+        }
 
         company.setName(request.name());
         company.setFantasyName(request.fantasyName());

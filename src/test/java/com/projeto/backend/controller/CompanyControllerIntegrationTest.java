@@ -17,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -52,18 +51,23 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 null));
     }
 
+    private String uniqueCnpj() {
+        return String.format("%014d", ThreadLocalRandom.current().nextLong(100_000_000_000_000L));
+    }
+
     @Test
     void shouldCreateCompanyForUser() throws Exception {
         User user = createUser();
+        String cnpj = uniqueCnpj();
         String request = """
                 {
                   "name": "Empresa Maria",
                   "fantasyName": "Maria Store",
                   "businessType": "COMERCIO",
-                  "cnpj": "12345678000190",
+                  "cnpj": "%s",
                   "primaryCompany": true
                 }
-                """;
+                """.formatted(cnpj);
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -78,7 +82,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
 
         Company saved = companies.findAllByUser_Id(user.getId()).getFirst();
         assertEquals(BusinessType.COMERCIO, saved.getBusinessType());
-        assertEquals("12345678000190", saved.getCnpj());
+        assertEquals(cnpj, saved.getCnpj());
         assertEquals("Maria Store", saved.getFantasyName());
     }
 
@@ -115,13 +119,40 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldRejectDuplicateCnpjWhenCreatingCompany() throws Exception {
+        User user = createUser();
+        String cnpj = uniqueCnpj();
+        companies.saveAndFlush(new Company(
+                "Empresa existente",
+                null,
+                BusinessType.COMERCIO,
+                cnpj,
+                false,
+                user));
+        String request = """
+                {
+                  "name": "Empresa duplicada",
+                  "businessType": "SERVICOS",
+                  "cnpj": "%s"
+                }
+                """.formatted(cnpj);
+
+        mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("A company with CNPJ " + cnpj + " already exists"));
+    }
+
+    @Test
     void shouldUpdateCompanyOwnedByUser() throws Exception {
         User user = createUser();
+        String cnpj = uniqueCnpj();
         Company company = companies.saveAndFlush(new Company(
                 "Nome antigo",
                 "Fantasia antiga",
                 BusinessType.COMERCIO,
-                null,
+                cnpj,
                 false,
                 user));
         String request = """
@@ -129,9 +160,10 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                   "name": "Nome atualizado",
                   "fantasyName": "Fantasia atualizada",
                   "businessType": "SERVICOS",
+                  "cnpj": "%s",
                   "primaryCompany": true
                 }
-                """;
+                """.formatted(cnpj);
 
         mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -146,7 +178,44 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         Company updated = companies.findById(company.getId()).orElseThrow();
         assertEquals("Nome atualizado", updated.getName());
         assertEquals(BusinessType.SERVICOS, updated.getBusinessType());
-        assertNull(updated.getCnpj());
+        assertEquals(cnpj, updated.getCnpj());
+    }
+
+    @Test
+    void shouldRejectDuplicateCnpjWhenUpdatingCompany() throws Exception {
+        User owner = createUser();
+        User anotherOwner = createUser();
+        String cnpj = uniqueCnpj();
+        companies.saveAndFlush(new Company(
+                "Empresa com CNPJ",
+                null,
+                BusinessType.COMERCIO,
+                cnpj,
+                false,
+                anotherOwner));
+        Company target = companies.saveAndFlush(new Company(
+                "Empresa a atualizar",
+                null,
+                BusinessType.SERVICOS,
+                null,
+                false,
+                owner));
+        String request = """
+                {
+                  "name": "Empresa atualizada",
+                  "businessType": "SERVICOS",
+                  "cnpj": "%s"
+                }
+                """.formatted(cnpj);
+
+        mockMvc.perform(put(
+                                "/api/users/{userId}/companies/{companyId}",
+                                owner.getId(),
+                                target.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("A company with CNPJ " + cnpj + " already exists"));
     }
 
     @Test
