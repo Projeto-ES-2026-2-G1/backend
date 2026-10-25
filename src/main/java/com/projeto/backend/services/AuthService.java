@@ -6,7 +6,6 @@ import com.projeto.backend.model.User;
 import com.projeto.backend.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -26,10 +25,11 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode("invalid-credentials");
     }
 
-    @Transactional
     public AccessTokenIssueResponse login(String identifier, String password) {
         User user = userRepository.findByIdentifier(identifier.trim()).orElse(null);
 
+        // BCrypt roda fora de uma transação para não segurar uma conexão do pool
+        // durante o hash; issueToken abre a curta transação de escrita.
         // Usuário inexistente também paga uma rodada de BCrypt, para não vazar
         // a existência da conta pelo tempo de resposta.
         String hash = (user != null) ? user.getPassword() : dummyHash;
