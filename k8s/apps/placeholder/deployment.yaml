@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    io.kompose.service: placeholder
+  name: placeholder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: placeholder
+  template:
+    metadata:
+      annotations:
+      labels:
+        io.kompose.service: placeholder
+    spec:
+      containers:
+        - image: stefanprodan/podinfo
+          name: placeholder
+      restartPolicy: Always
