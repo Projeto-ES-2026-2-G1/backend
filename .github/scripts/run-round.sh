@@ -17,5 +17,5 @@ docker run --rm \
   -v "$GITHUB_WORKSPACE:/work" -w /work \
   -e OPENCODE_CONSOLE_TOKEN -e HOME=/work/.opencode-review/home \
   ghcr.io/anomalyco/opencode@sha256:216ad0031f35d39ac7cfe4eb056af5d33c3647f4946641735c579902ecead737 \
-  run --standalone -m opencode/longcat-2.5-preview-free \
+  run --standalone -m $OPENCODE_REVIEW_MODEL \
   "$(cat "$prompt_file")" > "$output_file"
