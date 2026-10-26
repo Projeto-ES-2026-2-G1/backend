@@ -22,7 +22,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -135,15 +134,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void shouldMaskIdentifierForLogs() {
-        assertEquals("***", AuthService.maskIdentifier(null));
-        assertEquals("***", AuthService.maskIdentifier("12345"));
-        assertEquals("123***01", AuthService.maskIdentifier(DOCUMENT));
-        assertEquals("mar***om", AuthService.maskIdentifier(EMAIL));
-    }
-
-    @Test
-    void shouldLogMaskedIdentifierOnFailedLogin() {
+    void shouldLogGenericMessageWithoutIdentifierOnFailedLogin() {
         User user = userWithPassword();
         when(userRepository.findByIdentifier(DOCUMENT)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
@@ -161,7 +152,7 @@ class AuthServiceTest {
         assertEquals(1, appender.list.size());
         ILoggingEvent event = appender.list.get(0);
         assertEquals(Level.WARN, event.getLevel());
-        assertTrue(event.getFormattedMessage().contains("123***01"));
+        assertEquals("Falha de autenticação", event.getFormattedMessage());
         assertFalse(event.getFormattedMessage().contains(DOCUMENT));
         assertFalse(event.getFormattedMessage().contains(PASSWORD));
     }
