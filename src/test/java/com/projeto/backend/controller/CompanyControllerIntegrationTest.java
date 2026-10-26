@@ -135,6 +135,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        UUID userId = UUID.randomUUID();
         String request = """
                 {
                   "name": "Empresa Maria",
@@ -142,10 +143,11 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/users/{userId}/companies", UUID.randomUUID())
+        mockMvc.perform(post("/api/users/{userId}/companies", userId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("User not found: " + userId));
     }
 
     @Test
@@ -337,7 +339,9 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                         company.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value(
+                        "Company not found for user: " + company.getId()));
 
         assertEquals("Empresa do proprietário", companies.findById(company.getId()).orElseThrow().getName());
     }
