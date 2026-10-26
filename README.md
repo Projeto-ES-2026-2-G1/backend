@@ -84,7 +84,7 @@ docker compose down -v   # apaga container + dados locais
 ./gradlew clean check
 ```
 
-* `check` roda a suíte e exige **100% de linhas e branches** fora de `model/**`.
+* `check` roda a suíte; o relatório JaCoCo é gerado em `build/reports/jacoco/test/html/index.html`.
 * Integração: `*IntegrationTest` sobe **um único** Postgres 16 por execução
   (`AbstractIntegrationTest`, padrão singleton + `@DynamicPropertySource`).
 
