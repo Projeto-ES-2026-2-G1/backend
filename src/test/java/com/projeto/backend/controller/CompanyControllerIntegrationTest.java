@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -85,6 +86,34 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         assertEquals(BusinessType.COMERCIO, saved.getBusinessType());
         assertEquals(cnpj, saved.getCnpj());
         assertEquals("Maria Store", saved.getFantasyName());
+    }
+
+    @Test
+    void shouldReplaceExistingPrimaryCompanyWhenCreatingCompany() throws Exception {
+        User user = createUser();
+        Company previousPrimary = companies.saveAndFlush(new Company(
+                "Empresa principal anterior",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true,
+                user));
+        String request = """
+                {
+                  "name": "Nova empresa principal",
+                  "businessType": "SERVICOS",
+                  "primaryCompany": true
+                }
+                """;
+
+        mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.primaryCompany").value(true));
+
+        assertFalse(companies.findById(previousPrimary.getId()).orElseThrow().isPrimaryCompany());
+        assertEquals(1, companies.findAllByUser_IdAndPrimaryCompanyTrue(user.getId()).size());
     }
 
     @Test
@@ -180,6 +209,45 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         assertEquals("Nome atualizado", updated.getName());
         assertEquals(BusinessType.SERVICOS, updated.getBusinessType());
         assertEquals(cnpj, updated.getCnpj());
+    }
+
+    @Test
+    void shouldReplaceExistingPrimaryCompanyWhenUpdatingCompany() throws Exception {
+        User user = createUser();
+        Company previousPrimary = companies.saveAndFlush(new Company(
+                "Empresa principal anterior",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true,
+                user));
+        Company target = companies.saveAndFlush(new Company(
+                "Empresa a promover",
+                null,
+                BusinessType.SERVICOS,
+                null,
+                false,
+                user));
+        String request = """
+                {
+                  "name": "Nova empresa principal",
+                  "businessType": "SERVICOS",
+                  "primaryCompany": true
+                }
+                """;
+
+        mockMvc.perform(put(
+                                "/api/users/{userId}/companies/{companyId}",
+                                user.getId(),
+                                target.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.primaryCompany").value(true));
+
+        assertFalse(companies.findById(previousPrimary.getId()).orElseThrow().isPrimaryCompany());
+        assertTrue(companies.findById(target.getId()).orElseThrow().isPrimaryCompany());
+        assertEquals(1, companies.findAllByUser_IdAndPrimaryCompanyTrue(user.getId()).size());
     }
 
     @Test
