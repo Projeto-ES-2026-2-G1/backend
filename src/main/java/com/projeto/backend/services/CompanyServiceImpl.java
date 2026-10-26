@@ -11,11 +11,15 @@ import jakarta.persistence.EntityNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CompanyServiceImpl implements CompanyService {
+
+    private static final String CNPJ_UNIQUE_CONSTRAINT = "companies_cnpj_key";
 
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
@@ -48,7 +52,7 @@ public class CompanyServiceImpl implements CompanyService {
                 primaryCompany,
                 user);
 
-        Company saved = companyRepository.save(company);
+        Company saved = saveCompany(company, request.cnpj());
         return toResponse(saved);
     }
 
@@ -75,7 +79,7 @@ public class CompanyServiceImpl implements CompanyService {
             company.setPrimaryCompany(request.primaryCompany());
         }
 
-        return toResponse(companyRepository.save(company));
+        return toResponse(saveCompany(company, request.cnpj()));
     }
 
     private void demoteOtherPrimaryCompanies(UUID userId, UUID companyIdToKeep) {
@@ -89,6 +93,27 @@ public class CompanyServiceImpl implements CompanyService {
         if (!companiesToDemote.isEmpty()) {
             companyRepository.saveAllAndFlush(companiesToDemote);
         }
+    }
+
+    private Company saveCompany(Company company, String cnpj) {
+        try {
+            return companyRepository.saveAndFlush(company);
+        } catch (DataIntegrityViolationException exception) {
+            if (cnpj != null && isCnpjUniqueConstraintViolation(exception)) {
+                throw new DuplicateCnpjException(cnpj);
+            }
+            throw exception;
+        }
+    }
+
+    private boolean isCnpjUniqueConstraintViolation(DataIntegrityViolationException exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException constraintViolation
+                    && CNPJ_UNIQUE_CONSTRAINT.equals(constraintViolation.getConstraintName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private CompanyResponse toResponse(Company saved) {
