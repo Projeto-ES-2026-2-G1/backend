@@ -3,6 +3,16 @@ spring:
     name: backend-service
   profiles:
     active: dev
+  datasource:
+    url: jdbc:h2:mem:financadb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
 
 server:
   port: 8080
