@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import jakarta.persistence.Column;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MappedSuperclass;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,6 @@ class MovimentacaoTest {
     void deveTerCampoIdAnotadoComIdEGeracaoIdentidade() throws Exception {
         Field idField = Movimentacao.class.getDeclaredField("id");
         assertThat(idField.isAnnotationPresent(Id.class)).isTrue();
-        assertThat(idField.getAnnotation(Id.class).getClass().getSimpleName()).isEqualTo("Id");
     }
 
     @Test
@@ -32,6 +32,8 @@ class MovimentacaoTest {
         assertThat(Movimentacao.class.getDeclaredField("descricao")).isNotNull();
         assertThat(Movimentacao.class.getDeclaredField("categoria")).isNotNull();
         assertThat(Movimentacao.class.getDeclaredField("contexto")).isNotNull();
+        assertThat(Movimentacao.class.getDeclaredField("tipoCategoria")).isNotNull();
+        assertThat(Movimentacao.class.getDeclaredField("conta")).isNotNull();
     }
 
     @Test
@@ -40,5 +42,11 @@ class MovimentacaoTest {
         Column column = valorField.getAnnotation(Column.class);
         assertThat(column.precision()).isEqualTo(10);
         assertThat(column.scale()).isEqualTo(2);
+    }
+
+    @Test
+    void deveTerRelacionamentoManyToOneComContaFinanceira() throws Exception {
+        Field contaField = Movimentacao.class.getDeclaredField("conta");
+        assertThat(contaField.isAnnotationPresent(ManyToOne.class)).isTrue();
     }
 }

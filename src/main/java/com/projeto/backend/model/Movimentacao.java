@@ -1,10 +1,13 @@
 package com.projeto.backend.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.JoinColumn;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -31,4 +34,76 @@ public abstract class Movimentacao {
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ContextoContexto contexto;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoCategoria tipoCategoria;
+
+    @ManyToOne
+    @JoinColumn(name = "conta_financeira_id", nullable = false)
+    private ContaFinanceira conta;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public BigDecimal getValor() {
+        return valor;
+    }
+
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
+    }
+
+    public LocalDate getData() {
+        return data;
+    }
+
+    public void setData(LocalDate data) {
+        this.data = data;
+    }
+
+    public String getDescricao() {
+        return descricao;
+    }
+
+    public void setDescricao(String descricao) {
+        this.descricao = descricao;
+    }
+
+    public CategoriaMovimentacao getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(CategoriaMovimentacao categoria) {
+        this.categoria = categoria;
+    }
+
+    public ContextoContexto getContexto() {
+        return contexto;
+    }
+
+    public void setContexto(ContextoContexto contexto) {
+        this.contexto = contexto;
+    }
+
+    public TipoCategoria getTipoCategoria() {
+        return tipoCategoria;
+    }
+
+    public void setTipoCategoria(TipoCategoria tipoCategoria) {
+        this.tipoCategoria = tipoCategoria;
+    }
+
+    public ContaFinanceira getConta() {
+        return conta;
+    }
+
+    public void setConta(ContaFinanceira conta) {
+        this.conta = conta;
+    }
 }
