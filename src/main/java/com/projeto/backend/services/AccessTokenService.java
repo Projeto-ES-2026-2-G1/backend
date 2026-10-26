@@ -1,0 +1,90 @@
+package com.projeto.backend.services;
+
+import com.projeto.backend.dto.AccessTokenIssueResponse;
+import com.projeto.backend.exception.InvalidAccessTokenException;
+import com.projeto.backend.model.AccessToken;
+import com.projeto.backend.model.User;
+import com.projeto.backend.repository.AccessTokenRepository;
+import com.projeto.backend.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AccessTokenService {
+
+    private static final int TOKEN_BYTES = 32;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private final AccessTokenRepository accessTokenRepository;
+    private final UserRepository userRepository;
+    private final Duration idleTimeout;
+
+    public AccessTokenService(
+            AccessTokenRepository accessTokenRepository,
+            UserRepository userRepository,
+            @Value("${access-token.idle-timeout:PT30M}") Duration idleTimeout) {
+        if (idleTimeout.isZero() || idleTimeout.isNegative()) {
+            throw new IllegalArgumentException("Access token idle timeout must be positive");
+        }
+        this.accessTokenRepository = accessTokenRepository;
+        this.userRepository = userRepository;
+        this.idleTimeout = idleTimeout;
+    }
+
+    @Transactional
+    public AccessTokenIssueResponse issueToken(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found: " + userId));
+
+        String token = generateToken();
+        AccessToken accessToken = new AccessToken(hashToken(token), user);
+        accessTokenRepository.save(accessToken);
+
+        return new AccessTokenIssueResponse(token, accessToken.getCreatedAt());
+    }
+
+    @Transactional
+    public UUID retrieveUserId(String token) {
+        if (token == null || token.isBlank()) {
+            throw new InvalidAccessTokenException();
+        }
+
+        AccessToken accessToken = accessTokenRepository.findByTokenHash(hashToken(token))
+                .orElseThrow(InvalidAccessTokenException::new);
+
+        Instant now = Instant.now();
+        if (!accessToken.getLastRequestedAt().plus(idleTimeout).isAfter(now)) {
+            throw new InvalidAccessTokenException();
+        }
+
+        accessToken.setLastRequestedAt(now);
+        return accessToken.getUser().getId();
+    }
+
+    private String generateToken() {
+        byte[] tokenBytes = new byte[TOKEN_BYTES];
+        SECURE_RANDOM.nextBytes(tokenBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+    }
+
+    private String hashToken(String token) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is not available", ex);
+        }
+    }
+}

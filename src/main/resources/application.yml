@@ -1,16 +1,46 @@
 spring:
   application:
     name: backend-service
+  profiles:
+    active: dev
   datasource:
-    url: jdbc:h2:mem:testdb
-    driver-class-name: org.h2.Driver
-  h2:
-    console:
-      enabled: false
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5333/projeto_es}
+    username: ${SPRING_DATASOURCE_USERNAME:projeto_es}
+    password: ${SPRING_DATASOURCE_PASSWORD:projeto_es}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
+    open-in-view: false
     show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+access-token:
+  idle-timeout: ${ACCESS_TOKEN_IDLE_TIMEOUT:PT30M}
+  retention: ${ACCESS_TOKEN_RETENTION:P30D}
+  cleanup-interval: ${ACCESS_TOKEN_CLEANUP_INTERVAL:PT24H}
 
 server:
   port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.projeto.backend: DEBUG
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha

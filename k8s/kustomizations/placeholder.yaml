@@ -1,0 +1,13 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: placeholder
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./k8s/apps/placeholder
+  prune: true
+  targetNamespace: projeto-es
+  sourceRef:
+    kind: GitRepository
+    name: projeto-es
