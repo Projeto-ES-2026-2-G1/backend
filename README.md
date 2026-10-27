@@ -38,6 +38,11 @@ Endpoints:
   payload inválido, `400 {"error":"Request validation failed"}`.
 * `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}`;
   tokens inválidos ou expirados retornam 401.
+* `POST /api/access-tokens` → emite um token para o `userId` informado.
+* `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}` se
+  válido; tokens inválidos ou expirados retornam 401.
+* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir; 409 se o CNPJ já estiver cadastrado).
+* `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário; 409 se o CNPJ já estiver cadastrado em outra empresa).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
