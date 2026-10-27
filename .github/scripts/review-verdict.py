@@ -37,10 +37,9 @@ def main() -> int:
     if verdict == "BLOCK":
         print("::error::Apontamentos graves confirmados pela revisão. Corrija antes do merge.")
         return 1
-    # Decisão: veredito ausente (NONE) passa (fail-open) para não travar o
-    # merge por uma derrapada de formato do LLM.
     if verdict == "NONE":
-        print("::warning::Nenhum veredito encontrado na última linha do artefato.")
+        print("::error::Nenhum veredito válido encontrado na última linha do artefato.")
+        return 2
     return 0
 
 

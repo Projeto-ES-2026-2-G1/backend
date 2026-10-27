@@ -7,3 +7,5 @@ anormais para caminhos de código confiáveis, aninhamento profundo que caberia
 em early returns e outros padrões inconsistentes com o arquivo.
 Responda com uma lista de achados no formato `arquivo:linha - problema - ação sugerida`.
 Se não houver nada relevante, diga isso em uma linha.
+Não acesse a rede (sem curl, websearch, webfetch ou downloads): use apenas o diff
+e os arquivos do repositório. Se precisar de arquivos temporários, use .opencode-review/tmp/.

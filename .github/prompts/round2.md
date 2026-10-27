@@ -1,9 +1,27 @@
 Comece sua resposta com a linha `## Round 2 - ponytail-review`.
-Carregue a skill @ponytail-review e revise este pull request por essa lente.
-O diff do pull request está em .opencode-review/diff.txt — leia-o e, quando
-preciso, leia os arquivos completos para conferir o contexto local.
-Avalie nesta ordem: correção, segurança, comportamento sob carga, testes em
-código de risco, desempenho e o que pode sair por over-engineering (a stdlib,
-um recurso nativo da plataforma ou uma dependência já instalada resolvem?).
-Para cada achado: o que o código faz, o que dá errado, como corrigir e o que
-acontece se não corrigir. Ordene do mais grave para o menos grave.
+Carregue a skill @ponytail-review. O diff do pull request está em
+.opencode-review/diff.txt. Leia o código ao redor, os testes e os consumidores
+diretos somente para entender o contrato e o impacto da mudança.
+
+Revise compatibilidade comportamental: a mudança preserva o comportamento que o
+módulo promete e que seus consumidores esperam? Para cada comportamento
+alterado, confira o contrato no código, documentação ou testes e procure os
+consumidores diretos (chamadores, testes e configurações relevantes).
+
+Só reporte um achado se ele for causado ou exposto pela mudança e puder ser
+ancorado em uma linha alterada do diff. Contexto fora do diff serve como
+evidência, não amplia o escopo. Não reporte defeitos preexistentes, estilo,
+nomenclatura, limpeza, preferências de design, over-engineering ou ausência de
+testes por si só. Não limite a quantidade: reporte todos os problemas distintos
+que satisfizerem esses critérios, sem duplicatas.
+
+Para cada achado, informe: título e prioridade; arquivo/linha alterada; contrato
+afetado e evidência; consumidor(es) afetado(s), se houver, com arquivo/linha;
+cenário concreto e consequência; correção mínima. Se não houver consumidor
+direto conhecido, diga isso explicitamente. Ordene do mais grave para o menos
+grave. Se não houver achados, diga isso claramente.
+
+Não acesse a rede (sem curl, websearch, webfetch ou downloads): use apenas o diff
+e os arquivos do repositório. Se um julgamento depender de conhecimento externo
+(ex.: versões suportadas de uma biblioteca), registre a ressalva no próprio achado
+em vez de checar online. Se precisar de arquivos temporários, use .opencode-review/tmp/.
