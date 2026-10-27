@@ -23,6 +23,12 @@ public class ApiExceptionHandler {
                 .body(Map.of("error", exception.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateCnpjException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateCnpj(DuplicateCnpjException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", exception.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception) {
