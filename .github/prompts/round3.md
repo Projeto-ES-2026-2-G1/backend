@@ -17,8 +17,9 @@ Responda com o resumo final no formato da skill: o que procede (por prioridade),
 o que é falso positivo e o que não deu para verificar.
 Regra do veredito: emita `VERDICT: BLOCK` somente se houver ao menos um achado
 confirmado, relacionado à mudança, de bug comportamental, segurança ou perda de
-dados. Achados fora desse escopo não entram no comentário final nem no veredito.
-Desempenho só bloqueia quando a mudança causa uma falha comportamental no uso
-esperado; estilo, limpeza e design não bloqueiam.
+dados. Outros achados confirmados e relacionados à mudança entram no comentário 
+no veredito. Desempenho só bloqueia quando a mudança causa uma falha
+comportamental no uso esperado; estilo, limpeza, design e over-engineering não
+bloqueiam.
 Termine a resposta com uma última linha exatamente no formato `VERDICT: BLOCK`
 ou `VERDICT: PASS`.
