@@ -23,3 +23,4 @@ comportamental no uso esperado; estilo, limpeza, design e over-engineering não
 bloqueiam.
 Termine a resposta com uma última linha exatamente no formato `VERDICT: BLOCK`
 ou `VERDICT: PASS`.
+Não escreva nada depois dessa linha.
