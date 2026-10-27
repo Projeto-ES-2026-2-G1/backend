@@ -31,12 +31,42 @@ Endpoints:
 
 * `GET /api/health` → `{status: UP}`
 * `GET /api/health/db` → `{status, database, latencyMs}` (200 UP, 503 DOWN)
+* `POST /api/auth/login` → recebe `{identifier, password}`, aceita **CPF/CNPJ
+  ou e-mail** e devolve `{token, createdAt}`. É a **única forma pública** de
+  obter um token; a antiga rota `POST /api/access-tokens` foi removida.
+  Credenciais inválidas retornam `401 {"error":"Invalid credentials"}`;
+  payload inválido, `400 {"error":"Request validation failed"}`.
+* `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}`;
+  tokens inválidos ou expirados retornam 401.
 * `POST /api/access-tokens` → emite um token para o `userId` informado.
 * `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}` se
   válido; tokens inválidos ou expirados retornam 401.
 * `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir; 409 se o CNPJ já estiver cadastrado).
 * `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário; 409 se o CNPJ já estiver cadastrado em outra empresa).
 * Swagger: `http://localhost:8080/swagger-ui.html`
+
+O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
+armazenados (11 ou 14, sem máscara) e o e-mail é comparado exatamente, com
+maiúsculas/minúsculas. Normalização de e-mail e dígito verificador ficam para #11.
+
+Sem endpoint de cadastro (#11), semeie um usuário para testar (senha `senha123`):
+
+```bash
+docker compose exec -T db psql -U projeto_es -d projeto_es <<'SQL'
+INSERT INTO users (document, name, password, email)
+VALUES ('12345678901', 'Usuário Local',
+        '$2a$10$8K8YViqza84d7zLBdnN2y.G2nJkZ4qcL03YWVwpzmkdhzfUemXsUa',
+        'local@example.com');
+SQL
+```
+
+```bash
+curl -s -X POST localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"12345678901","password":"senha123"}'
+```
+
+Use o `token` retornado em `POST /api/access-tokens/redeem` como `{"token":"..."}`.
 
 Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, ver `.env.example`):
 
@@ -56,11 +86,11 @@ docker compose down -v   # apaga container + dados locais
 ## Como testar
 
 ```bash
-./gradlew clean test jacocoTestReport
+./gradlew clean check
 ```
 
-* Unitários: `DatabaseHealthServiceTest` (JdbcTemplate mockado).
-* Integração: `*IntegrationTest` sobem **um único** Postgres 16 por execução
+* `check` roda a suíte; o relatório JaCoCo é gerado em `build/reports/jacoco/test/html/index.html`.
+* Integração: `*IntegrationTest` sobe **um único** Postgres 16 por execução
   (`AbstractIntegrationTest`, padrão singleton + `@DynamicPropertySource`).
 
 > **Solução de problemas:** em Docker Engine ≥ 29 o Testcontainers 1.x exige
