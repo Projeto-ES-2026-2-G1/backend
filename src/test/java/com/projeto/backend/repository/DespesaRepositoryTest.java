@@ -4,17 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import com.projeto.backend.model.ContaFinanceira;
-import com.projeto.backend.model.ContextoContexto;
+import com.projeto.backend.AbstractIntegrationTest;
 import com.projeto.backend.model.CategoriaMovimentacao;
-import com.projeto.backend.model.TipoCategoria;
+import com.projeto.backend.model.ContaFinanceira;
+import com.projeto.backend.model.Contexto;
 import com.projeto.backend.model.Despesa;
+import com.projeto.backend.model.TipoCategoria;
 
 @DataJpaTest
-class DespesaRepositoryTest {
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class DespesaRepositoryTest extends AbstractIntegrationTest {
 
     @Autowired
     private DespesaRepository despesaRepository;
@@ -22,30 +26,37 @@ class DespesaRepositoryTest {
     @Autowired
     private ContaFinanceiraRepository contaFinanceiraRepository;
 
-    @Test
-    void deveSalvarBuscarERemoverDespesa() {
-        ContaFinanceira conta = new ContaFinanceira();
-        conta.setNome("Conta Corrente");
-        conta.setInstituicao("Banco do Brasil");
-        conta.setSaldoInicial(new BigDecimal("1000.00"));
-        conta = contaFinanceiraRepository.save(conta);
+    @Autowired
+    private UserRepository userRepository;
 
+    private ContaFinanceira conta;
+
+    @BeforeEach
+    void setUp() {
+        conta = contaFinanceiraRepository.saveAndFlush(ContaFinanceiraRepositoryTest.novaConta(
+                userRepository.saveAndFlush(ContaFinanceiraRepositoryTest.novoUsuario())));
+    }
+
+    private Despesa salvarDespesa() {
         Despesa despesa = new Despesa();
         despesa.setValor(new BigDecimal("150.00"));
         despesa.setData(LocalDate.of(2026, 1, 15));
         despesa.setDescricao("Supermercado");
         despesa.setCategoria(CategoriaMovimentacao.PADRAO);
-        despesa.setContexto(ContextoContexto.PESSOAL);
+        despesa.setContexto(Contexto.PESSOAL);
         despesa.setTipoCategoria(TipoCategoria.SAIDA);
         despesa.setFormaPagamento("PIX");
         despesa.setConta(conta);
+        return despesaRepository.saveAndFlush(despesa);
+    }
 
-        Despesa salva = despesaRepository.save(despesa);
+    @Test
+    void deveSalvarBuscarERemoverDespesa() {
+        Despesa salva = salvarDespesa();
 
         assertThat(salva.getId()).isNotNull();
 
-        Despesa buscada = despesaRepository.findById(salva.getId()).orElse(null);
-        assertThat(buscada).isNotNull();
+        Despesa buscada = despesaRepository.findById(salva.getId()).orElseThrow();
         assertThat(buscada.getDescricao()).isEqualTo("Supermercado");
         assertThat(buscada.getFormaPagamento()).isEqualTo("PIX");
         assertThat(buscada.getConta().getId()).isEqualTo(conta.getId());
@@ -56,22 +67,7 @@ class DespesaRepositoryTest {
 
     @Test
     void deveBuscarDespesasPorContaId() {
-        ContaFinanceira conta = new ContaFinanceira();
-        conta.setNome("Conta Corrente");
-        conta.setInstituicao("Banco do Brasil");
-        conta.setSaldoInicial(new BigDecimal("1000.00"));
-        conta = contaFinanceiraRepository.save(conta);
-
-        Despesa despesa = new Despesa();
-        despesa.setValor(new BigDecimal("150.00"));
-        despesa.setData(LocalDate.of(2026, 1, 15));
-        despesa.setDescricao("Supermercado");
-        despesa.setCategoria(CategoriaMovimentacao.PADRAO);
-        despesa.setContexto(ContextoContexto.PESSOAL);
-        despesa.setTipoCategoria(TipoCategoria.SAIDA);
-        despesa.setFormaPagamento("PIX");
-        despesa.setConta(conta);
-        despesaRepository.save(despesa);
+        salvarDespesa();
 
         List<Despesa> despesas = despesaRepository.findByContaId(conta.getId());
 
@@ -81,47 +77,17 @@ class DespesaRepositoryTest {
 
     @Test
     void deveBuscarDespesasPorContexto() {
-        ContaFinanceira conta = new ContaFinanceira();
-        conta.setNome("Conta Corrente");
-        conta.setInstituicao("Banco do Brasil");
-        conta.setSaldoInicial(new BigDecimal("1000.00"));
-        conta = contaFinanceiraRepository.save(conta);
+        salvarDespesa();
 
-        Despesa despesa = new Despesa();
-        despesa.setValor(new BigDecimal("150.00"));
-        despesa.setData(LocalDate.of(2026, 1, 15));
-        despesa.setDescricao("Supermercado");
-        despesa.setCategoria(CategoriaMovimentacao.PADRAO);
-        despesa.setContexto(ContextoContexto.PESSOAL);
-        despesa.setTipoCategoria(TipoCategoria.SAIDA);
-        despesa.setFormaPagamento("PIX");
-        despesa.setConta(conta);
-        despesaRepository.save(despesa);
-
-        List<Despesa> despesas = despesaRepository.findByContexto(ContextoContexto.PESSOAL);
+        List<Despesa> despesas = despesaRepository.findByContexto(Contexto.PESSOAL);
 
         assertThat(despesas).hasSize(1);
-        assertThat(despesas.get(0).getContexto()).isEqualTo(ContextoContexto.PESSOAL);
+        assertThat(despesaRepository.findByContexto(Contexto.EMPRESA)).isEmpty();
     }
 
     @Test
     void deveBuscarDespesasPorIntervaloDeDatas() {
-        ContaFinanceira conta = new ContaFinanceira();
-        conta.setNome("Conta Corrente");
-        conta.setInstituicao("Banco do Brasil");
-        conta.setSaldoInicial(new BigDecimal("1000.00"));
-        conta = contaFinanceiraRepository.save(conta);
-
-        Despesa despesa = new Despesa();
-        despesa.setValor(new BigDecimal("150.00"));
-        despesa.setData(LocalDate.of(2026, 1, 15));
-        despesa.setDescricao("Supermercado");
-        despesa.setCategoria(CategoriaMovimentacao.PADRAO);
-        despesa.setContexto(ContextoContexto.PESSOAL);
-        despesa.setTipoCategoria(TipoCategoria.SAIDA);
-        despesa.setFormaPagamento("PIX");
-        despesa.setConta(conta);
-        despesaRepository.save(despesa);
+        salvarDespesa();
 
         List<Despesa> despesas = despesaRepository.findByDataBetween(
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
