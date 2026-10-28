@@ -12,7 +12,6 @@ import com.projeto.backend.model.CategoriaMovimentacao;
 import com.projeto.backend.model.ContaFinanceira;
 import com.projeto.backend.model.Contexto;
 import com.projeto.backend.model.Receita;
-import com.projeto.backend.model.TipoCategoria;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -38,7 +37,6 @@ class ReceitaRepositoryTest extends AbstractIntegrationTest {
         receita.setDescricao("Freelance");
         receita.setCategoria(CategoriaMovimentacao.PADRAO);
         receita.setContexto(Contexto.EMPRESA);
-        receita.setTipoCategoria(TipoCategoria.ENTRADA);
         receita.setConta(conta);
 
         Receita salva = receitaRepository.saveAndFlush(receita);

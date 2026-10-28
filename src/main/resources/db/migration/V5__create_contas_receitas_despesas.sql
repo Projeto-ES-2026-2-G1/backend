@@ -18,7 +18,7 @@ CREATE TABLE receita (
     descricao VARCHAR(100) NOT NULL,
     categoria VARCHAR(50) NOT NULL CHECK (categoria IN ('PADRAO', 'PERSONALIZADA')),
     contexto VARCHAR(20) NOT NULL CHECK (contexto IN ('PESSOAL', 'EMPRESA')),
-    tipo_categoria VARCHAR(20) NOT NULL CHECK (tipo_categoria IN ('ENTRADA', 'SAIDA')),
+    tipo_categoria VARCHAR(20) NOT NULL CHECK (tipo_categoria = 'ENTRADA'),
     conta_financeira_id BIGINT NOT NULL REFERENCES conta_financeira (id) ON DELETE CASCADE
 );
 
@@ -31,7 +31,7 @@ CREATE TABLE despesa (
     descricao VARCHAR(100) NOT NULL,
     categoria VARCHAR(50) NOT NULL CHECK (categoria IN ('PADRAO', 'PERSONALIZADA')),
     contexto VARCHAR(20) NOT NULL CHECK (contexto IN ('PESSOAL', 'EMPRESA')),
-    tipo_categoria VARCHAR(20) NOT NULL CHECK (tipo_categoria IN ('ENTRADA', 'SAIDA')),
+    tipo_categoria VARCHAR(20) NOT NULL CHECK (tipo_categoria = 'SAIDA'),
     forma_pagamento VARCHAR(20),
     conta_financeira_id BIGINT NOT NULL REFERENCES conta_financeira (id) ON DELETE CASCADE
 );

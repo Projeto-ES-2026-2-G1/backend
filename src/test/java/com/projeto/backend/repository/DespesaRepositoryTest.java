@@ -14,7 +14,6 @@ import com.projeto.backend.model.CategoriaMovimentacao;
 import com.projeto.backend.model.ContaFinanceira;
 import com.projeto.backend.model.Contexto;
 import com.projeto.backend.model.Despesa;
-import com.projeto.backend.model.TipoCategoria;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -44,7 +43,6 @@ class DespesaRepositoryTest extends AbstractIntegrationTest {
         despesa.setDescricao("Supermercado");
         despesa.setCategoria(CategoriaMovimentacao.PADRAO);
         despesa.setContexto(Contexto.PESSOAL);
-        despesa.setTipoCategoria(TipoCategoria.SAIDA);
         despesa.setFormaPagamento("PIX");
         despesa.setConta(conta);
         return despesaRepository.saveAndFlush(despesa);

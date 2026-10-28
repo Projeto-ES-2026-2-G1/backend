@@ -14,5 +14,6 @@ class DespesaTest {
         Despesa despesa = new Despesa();
         despesa.setFormaPagamento("PIX");
         assertThat(despesa.getFormaPagamento()).isEqualTo("PIX");
+        assertThat(despesa.getTipoCategoria()).isEqualTo(TipoCategoria.SAIDA);
     }
 }

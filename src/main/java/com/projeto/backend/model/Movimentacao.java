@@ -37,12 +37,17 @@ public abstract class Movimentacao {
     private Contexto contexto;
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, updatable = false)
     private TipoCategoria tipoCategoria;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "conta_financeira_id", nullable = false)
     private ContaFinanceira conta;
+
+    // O tipo é fixado pela subclasse (Receita = ENTRADA, Despesa = SAIDA), espelhando o CHECK da V5.
+    protected Movimentacao(TipoCategoria tipoCategoria) {
+        this.tipoCategoria = tipoCategoria;
+    }
 
     public Long getId() {
         return id;
@@ -94,10 +99,6 @@ public abstract class Movimentacao {
 
     public TipoCategoria getTipoCategoria() {
         return tipoCategoria;
-    }
-
-    public void setTipoCategoria(TipoCategoria tipoCategoria) {
-        this.tipoCategoria = tipoCategoria;
     }
 
     public ContaFinanceira getConta() {

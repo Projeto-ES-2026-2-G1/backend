@@ -10,5 +10,6 @@ class ReceitaTest {
     void deveSerEntidadeJpaQueEstendeMovimentacao() {
         assertThat(Receita.class.isAnnotationPresent(Entity.class)).isTrue();
         assertThat(Movimentacao.class.isAssignableFrom(Receita.class)).isTrue();
+        assertThat(new Receita().getTipoCategoria()).isEqualTo(TipoCategoria.ENTRADA);
     }
 }
