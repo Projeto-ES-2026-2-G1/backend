@@ -13,6 +13,7 @@ jobs:
     if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
 
     env:
+      OPENCODE_REVIEW_MODEL: ${{ vars.OPENCODE_REVIEW_MODEL }}
       OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -37,6 +38,26 @@ jobs:
         run: |
           mkdir -p .opencode-review
           git diff "${{ github.event.pull_request.base.sha }}...HEAD" > .opencode-review/diff.txt
+
+      # Em CI não há ninguém para aprovar prompts de permissão: tudo que
+      # resolver para "ask" vira auto-rejeição e pode derrubar a sessão.
+      # A config abaixo torna o sandbox determinístico e sem rede.
+      - name: Preparar configuração do opencode
+        run: |
+          mkdir -p .opencode .opencode-review/tmp
+          cat > .opencode/opencode.jsonc <<'EOF'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "websearch": false,
+            "permissions": [
+              { "action": "shell", "resource": "*", "effect": "allow" },
+              { "action": "webfetch", "resource": "*", "effect": "deny" },
+              { "action": "websearch", "resource": "*", "effect": "deny" },
+              { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+              { "action": "external_directory", "resource": "*", "effect": "deny" }
+            ]
+          }
+          EOF
 
       - name: Round 1 - deslop
         run: .github/scripts/run-round.sh .github/prompts/round1.md .opencode-review/round1.md

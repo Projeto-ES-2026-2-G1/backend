@@ -1,10 +1,8 @@
 package com.projeto.backend.controller;
 
-import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.exception.InvalidAccessTokenException;
 import com.projeto.backend.services.AccessTokenService;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,29 +29,13 @@ class AccessTokenControllerTest {
     private AccessTokenService accessTokenService;
 
     @Test
-    void shouldIssueTokenForUser() throws Exception {
-        UUID userId = UUID.randomUUID();
-        Instant createdAt = Instant.parse("2026-10-16T21:00:00Z");
-        when(accessTokenService.issueToken(userId))
-                .thenReturn(new AccessTokenIssueResponse("secret-token", createdAt));
-
+    void shouldNotExposeTokenIssuance() throws Exception {
         mockMvc.perform(post("/api/access-tokens")
                         .contentType("application/json")
-                        .content("{\"userId\":\"" + userId + "\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").value("secret-token"))
-                .andExpect(jsonPath("$.createdAt").value("2026-10-16T21:00:00Z"));
+                        .content("{\"userId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound());
 
-        verify(accessTokenService).issueToken(userId);
-    }
-
-    @Test
-    void shouldRejectIssueRequestWithoutUserId() throws Exception {
-        mockMvc.perform(post("/api/access-tokens")
-                        .contentType("application/json")
-                        .content("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+        verifyNoInteractions(accessTokenService);
     }
 
     @Test

@@ -23,6 +23,13 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").exists())
-                .andExpect(jsonPath("$.info.title").value("API Backend - Gestão Financeira"));
+                .andExpect(jsonPath("$.info.title").value("API Backend - Gestão Financeira"))
+                .andExpect(jsonPath("$.paths['/api/access-tokens'].post").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/access-tokens/redeem'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
+                .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.password.writeOnly")
+                        .value(true))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists());
     }
 }
