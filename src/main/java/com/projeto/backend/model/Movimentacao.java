@@ -33,7 +33,7 @@ public abstract class Movimentacao {
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private ContextoContexto contexto;
+    private Contexto contexto;
 
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -83,11 +83,11 @@ public abstract class Movimentacao {
         this.categoria = categoria;
     }
 
-    public ContextoContexto getContexto() {
+    public Contexto getContexto() {
         return contexto;
     }
 
-    public void setContexto(ContextoContexto contexto) {
+    public void setContexto(Contexto contexto) {
         this.contexto = contexto;
     }
 

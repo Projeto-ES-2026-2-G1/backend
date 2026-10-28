@@ -1,5 +1,5 @@
 package com.projeto.backend.model;
 
-public enum ContextoContexto {
+public enum Contexto {
     PESSOAL, EMPRESA
 }
