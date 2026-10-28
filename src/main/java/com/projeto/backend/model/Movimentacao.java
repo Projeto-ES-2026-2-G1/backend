@@ -2,6 +2,7 @@ package com.projeto.backend.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,7 +40,7 @@ public abstract class Movimentacao {
     @Column(nullable = false, length = 20)
     private TipoCategoria tipoCategoria;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "conta_financeira_id", nullable = false)
     private ContaFinanceira conta;
 
