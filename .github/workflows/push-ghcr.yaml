@@ -1,9 +1,10 @@
 name: Build and Push to GHCR
 
 on:
+  pull_request:
+    branches: [dev]
   push:
-    branches:
-      - main
+    branches: [dev, main]
 
 env:
   REGISTRY: ghcr.io
@@ -30,8 +31,9 @@ jobs:
       - name: Executar testes
         run: ./gradlew check --no-daemon
 
-  build-and-push-image:
+  build-push:
     needs: test
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
     permissions:
