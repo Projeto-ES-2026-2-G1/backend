@@ -1,6 +1,7 @@
 package com.projeto.backend.dto;
 
 import com.projeto.backend.model.Context;
+import java.time.Instant;
 import java.util.UUID;
 
 public record BankAccountResponse(
@@ -9,9 +10,8 @@ public record BankAccountResponse(
     String financialInstitution,
     Double initialBalance,
     Double currentBalance,
-    String initialBalanceUpdatedAt,
+    Instant initialBalanceUpdatedAt,
     Context context,
     UUID userId
 ) {
-
 }

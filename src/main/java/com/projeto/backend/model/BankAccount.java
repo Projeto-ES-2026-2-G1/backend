@@ -42,7 +42,7 @@ public class BankAccount {
     @Column(name = "current_balance", nullable = false)
     private Double currentBalance;
 
-    @NotBlank 
+    @NotNull
     @Column (name = "initial_balance_updated_at", nullable = false)
     private Instant initialBalanceUpdatedAt;
 
