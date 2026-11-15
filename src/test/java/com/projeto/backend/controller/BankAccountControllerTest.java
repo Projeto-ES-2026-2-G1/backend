@@ -15,6 +15,7 @@ import com.projeto.backend.dto.BankAccountResponse;
 import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.model.Context;
 import com.projeto.backend.services.BankAccountService;
+import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -84,6 +85,21 @@ class BankAccountControllerTest {
     }
 
     @Test
+    void shouldReturnNotFoundWhenCreatingAccountForMissingUser() throws Exception {
+        UUID userId = UUID.randomUUID();
+        when(bankAccountService.createBankAccount(userId, request()))
+                .thenThrow(new EntityNotFoundException("User not found: " + userId));
+
+        mockMvc.perform(post("/api/users/{userId}/bank-accounts", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequestBody()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+
+        verify(bankAccountService).createBankAccount(userId, request());
+    }
+
+    @Test
     void shouldListBankAccountsForUser() throws Exception {
         UUID userId = UUID.randomUUID();
         when(bankAccountService.getBankAccounts(userId)).thenReturn(List.of(response(userId)));
@@ -100,12 +116,29 @@ class BankAccountControllerTest {
     void shouldGetBankAccountForUser() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
-        when(bankAccountService.getBankAccount(userId, bankAccountId)).thenReturn(response(userId));
+        when(bankAccountService.getBankAccount(userId, bankAccountId))
+                .thenReturn(response(bankAccountId, userId));
 
         mockMvc.perform(get("/api/users/{userId}/bank-accounts/{bankAccountId}", userId, bankAccountId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(bankAccountId.toString()))
                 .andExpect(jsonPath("$.name").value("Conta principal"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()));
+
+        verify(bankAccountService).getBankAccount(userId, bankAccountId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenAccountDoesNotBelongToUser() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+        when(bankAccountService.getBankAccount(userId, bankAccountId))
+                .thenThrow(new EntityNotFoundException("Bank account not found for user: " + bankAccountId));
+
+        mockMvc.perform(get("/api/users/{userId}/bank-accounts/{bankAccountId}", userId, bankAccountId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value(
+                        "Bank account not found for user: " + bankAccountId));
 
         verify(bankAccountService).getBankAccount(userId, bankAccountId);
     }
@@ -144,6 +177,26 @@ class BankAccountControllerTest {
     }
 
     @Test
+    void shouldRejectInvalidUpdateRequest() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+
+        mockMvc.perform(put("/api/users/{userId}/bank-accounts/{bankAccountId}", userId, bankAccountId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Conta principal",
+                                  "financialInstitution": "Banco",
+                                  "initialBalance": 125.5
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed"));
+
+        verifyNoInteractions(bankAccountService);
+    }
+
+    @Test
     void shouldDeleteBankAccountForUser() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
@@ -163,8 +216,12 @@ class BankAccountControllerTest {
     }
 
     private BankAccountResponse response(UUID userId) {
+        return response(UUID.randomUUID(), userId);
+    }
+
+    private BankAccountResponse response(UUID bankAccountId, UUID userId) {
         return new BankAccountResponse(
-                UUID.randomUUID(),
+                bankAccountId,
                 "Conta principal",
                 "Banco",
                 125.5,
@@ -172,5 +229,16 @@ class BankAccountControllerTest {
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PESSOAL,
                 userId);
+    }
+
+    private String validRequestBody() {
+        return """
+                {
+                  "name": "Conta principal",
+                  "financialInstitution": "Banco",
+                  "initialBalance": 125.5,
+                  "context": "PESSOAL"
+                }
+                """;
     }
 }

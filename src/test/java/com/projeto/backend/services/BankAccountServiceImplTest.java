@@ -64,6 +64,16 @@ class BankAccountServiceImplTest {
     }
 
     @Test
+    void shouldNotCreateBankAccountForMissingUser() {
+        UUID userId = UUID.randomUUID();
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> bankAccountService.createBankAccount(userId, request()));
+    }
+
+    @Test
     void shouldUpdateOnlyBankAccountOwnedByUser() {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
@@ -146,7 +156,22 @@ class BankAccountServiceImplTest {
         when(bankAccount.getUser()).thenReturn(user);
         when(user.getId()).thenReturn(userId);
 
-        assertNotNull(bankAccountService.getBankAccount(userId, bankAccountId));
+        BankAccountResponse response = bankAccountService.getBankAccount(userId, bankAccountId);
+
+        assertNotNull(response);
+        assertEquals(userId, response.userId());
+    }
+
+    @Test
+    void shouldNotFindBankAccountOwnedByAnotherUser() {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+        when(bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> bankAccountService.getBankAccount(userId, bankAccountId));
     }
 
     @Test
@@ -159,6 +184,18 @@ class BankAccountServiceImplTest {
         bankAccountService.deleteBankAccount(userId, bankAccountId);
 
         verify(bankAccountRepository).delete(bankAccount);
+    }
+
+    @Test
+    void shouldNotDeleteBankAccountOwnedByAnotherUser() {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+        when(bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> bankAccountService.deleteBankAccount(userId, bankAccountId));
     }
 
     private BankAccountCreateRequest request() {
