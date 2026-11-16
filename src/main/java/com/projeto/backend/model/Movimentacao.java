@@ -1,7 +1,8 @@
 package com.projeto.backend.model;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -28,26 +29,20 @@ public abstract class Movimentacao {
     @Column(nullable = false, length = 100)
     private String descricao;
 
-    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(nullable = false, length = 50)
-    private CategoriaMovimentacao categoria;
+    private String categoria;
 
-    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Contexto contexto;
 
-    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
-    @Column(nullable = false, length = 20, updatable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private TipoCategoria tipoCategoria;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "conta_financeira_id", nullable = false)
     private ContaFinanceira conta;
-
-    // O tipo é fixado pela subclasse (Receita = ENTRADA, Despesa = SAIDA), espelhando o CHECK da V5.
-    protected Movimentacao(TipoCategoria tipoCategoria) {
-        this.tipoCategoria = tipoCategoria;
-    }
 
     public Long getId() {
         return id;
@@ -81,11 +76,11 @@ public abstract class Movimentacao {
         this.descricao = descricao;
     }
 
-    public CategoriaMovimentacao getCategoria() {
+    public String getCategoria() {
         return categoria;
     }
 
-    public void setCategoria(CategoriaMovimentacao categoria) {
+    public void setCategoria(String categoria) {
         this.categoria = categoria;
     }
 
@@ -99,6 +94,10 @@ public abstract class Movimentacao {
 
     public TipoCategoria getTipoCategoria() {
         return tipoCategoria;
+    }
+
+    public void setTipoCategoria(TipoCategoria tipoCategoria) {
+        this.tipoCategoria = tipoCategoria;
     }
 
     public ContaFinanceira getConta() {

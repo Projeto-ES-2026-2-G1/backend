@@ -9,10 +9,6 @@ public class Despesa extends Movimentacao {
     @Column(length = 20)
     private String formaPagamento;
 
-    public Despesa() {
-        super(TipoCategoria.SAIDA);
-    }
-
     public String getFormaPagamento() {
         return formaPagamento;
     }
