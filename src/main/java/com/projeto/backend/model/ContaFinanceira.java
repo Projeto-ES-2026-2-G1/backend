@@ -22,7 +22,7 @@ public class ContaFinanceira {
     @Column(nullable = false, length = 100)
     private String nome;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String instituicao;
 
     @Column(nullable = false, precision = 10, scale = 2)
