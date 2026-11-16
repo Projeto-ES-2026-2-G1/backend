@@ -4,13 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import com.projeto.backend.AbstractIntegrationTest;
-import com.projeto.backend.model.CategoriaMovimentacao;
+import com.projeto.backend.model.TipoCategoria;
 import com.projeto.backend.model.ContaFinanceira;
 import com.projeto.backend.model.Contexto;
 import com.projeto.backend.model.Despesa;
@@ -41,7 +42,8 @@ class DespesaRepositoryTest extends AbstractIntegrationTest {
         despesa.setValor(new BigDecimal("150.00"));
         despesa.setData(LocalDate.of(2026, 1, 15));
         despesa.setDescricao("Supermercado");
-        despesa.setCategoria(CategoriaMovimentacao.PADRAO);
+        despesa.setCategoria("Mercado");
+        despesa.setTipoCategoria(TipoCategoria.PADRAO);
         despesa.setContexto(Contexto.PESSOAL);
         despesa.setFormaPagamento("PIX");
         despesa.setConta(conta);
@@ -77,20 +79,23 @@ class DespesaRepositoryTest extends AbstractIntegrationTest {
     void deveBuscarDespesasPorContexto() {
         salvarDespesa();
 
-        List<Despesa> despesas = despesaRepository.findByContexto(Contexto.PESSOAL);
+        UUID userId = conta.getUser().getId();
 
-        assertThat(despesas).hasSize(1);
-        assertThat(despesaRepository.findByContexto(Contexto.EMPRESA)).isEmpty();
+        assertThat(despesaRepository.findByConta_User_IdAndContexto(userId, Contexto.PESSOAL)).hasSize(1);
+        assertThat(despesaRepository.findByConta_User_IdAndContexto(userId, Contexto.EMPRESA)).isEmpty();
+        assertThat(despesaRepository.findByConta_User_IdAndContexto(UUID.randomUUID(), Contexto.PESSOAL)).isEmpty();
     }
 
     @Test
     void deveBuscarDespesasPorIntervaloDeDatas() {
         salvarDespesa();
 
-        List<Despesa> despesas = despesaRepository.findByDataBetween(
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+        List<Despesa> despesas = despesaRepository.findByConta_IdAndDataBetween(
+                conta.getId(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
 
         assertThat(despesas).hasSize(1);
         assertThat(despesas.get(0).getData()).isEqualTo(LocalDate.of(2026, 1, 15));
+        assertThat(despesaRepository.findByConta_IdAndDataBetween(
+                conta.getId() + 1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).isEmpty();
     }
 }

@@ -52,8 +52,20 @@ class ContaFinanceiraRepositoryTest extends AbstractIntegrationTest {
         assertThat(buscada.getContexto()).isEqualTo(Contexto.PESSOAL);
         assertThat(buscada.getUser().getId()).isEqualTo(user.getId());
 
+        assertThat(contaFinanceiraRepository.findAllByUser_Id(user.getId())).containsExactly(buscada);
+        assertThat(contaFinanceiraRepository.findByIdAndUser_Id(salva.getId(), user.getId())).isPresent();
+        assertThat(contaFinanceiraRepository.findByIdAndUser_Id(salva.getId(), java.util.UUID.randomUUID())).isEmpty();
+
         contaFinanceiraRepository.delete(buscada);
         assertThat(contaFinanceiraRepository.findById(salva.getId())).isEmpty();
+    }
+
+    @Test
+    void devePermitirContaSemInstituicao() {
+        ContaFinanceira conta = novaConta(userRepository.saveAndFlush(novoUsuario()));
+        conta.setInstituicao(null);
+
+        assertThat(contaFinanceiraRepository.saveAndFlush(conta).getInstituicao()).isNull();
     }
 
     @Test

@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import com.projeto.backend.AbstractIntegrationTest;
-import com.projeto.backend.model.CategoriaMovimentacao;
+import com.projeto.backend.model.TipoCategoria;
 import com.projeto.backend.model.ContaFinanceira;
 import com.projeto.backend.model.Contexto;
 import com.projeto.backend.model.Receita;
@@ -35,7 +35,8 @@ class ReceitaRepositoryTest extends AbstractIntegrationTest {
         receita.setValor(new BigDecimal("500.00"));
         receita.setData(LocalDate.of(2026, 1, 10));
         receita.setDescricao("Freelance");
-        receita.setCategoria(CategoriaMovimentacao.PADRAO);
+        receita.setCategoria("Freelance");
+        receita.setTipoCategoria(TipoCategoria.PADRAO);
         receita.setContexto(Contexto.EMPRESA);
         receita.setConta(conta);
 
@@ -43,9 +44,9 @@ class ReceitaRepositoryTest extends AbstractIntegrationTest {
 
         assertThat(salva.getId()).isNotNull();
         assertThat(receitaRepository.findByContaId(conta.getId())).hasSize(1);
-        assertThat(receitaRepository.findByContexto(Contexto.EMPRESA)).hasSize(1);
-        assertThat(receitaRepository.findByDataBetween(
-                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).hasSize(1);
+        assertThat(receitaRepository.findByConta_User_IdAndContexto(conta.getUser().getId(), Contexto.EMPRESA)).hasSize(1);
+        assertThat(receitaRepository.findByConta_IdAndDataBetween(
+                conta.getId(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).hasSize(1);
 
         receitaRepository.delete(salva);
         assertThat(receitaRepository.findById(salva.getId())).isEmpty();
