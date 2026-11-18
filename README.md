@@ -45,6 +45,9 @@ Endpoints:
 * `GET /api/users/{userId}/bank-accounts/{bankAccountId}` → consulta uma conta bancária do usuário (200 OK; 404 se a conta não existir ou não pertencer ao usuário).
 * `PUT /api/users/{userId}/bank-accounts/{bankAccountId}` → atualiza uma conta bancária do usuário (200 OK; 400 para dados inválidos; 404 se a conta não existir ou não pertencer ao usuário).
 * `DELETE /api/users/{userId}/bank-accounts/{bankAccountId}` → exclui uma conta bancária do usuário (204 No Content; 404 se a conta não existir ou não pertencer ao usuário).
+* `POST /api/auth/register` → recebe `{document, name, password, email, phone}`, cadastra o usuário com senha em hash BCrypt e retorna `201 Created` com `{userId, token, createdAt}` (400 para dados inválidos; 409 se CPF/CNPJ ou e-mail já estiverem cadastrados).
+* `GET /api/auth/users/{userId}` → resgata os dados públicos de um usuário registrado pelo seu ID (`200 OK`; `404 Not Found` se não existir).
+* `POST /api/auth/me` → recebe `{token}` e retorna os dados do usuário associado à sessão ativa (`200 OK`; `401 Unauthorized` se o token for inválido ou expirado).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
