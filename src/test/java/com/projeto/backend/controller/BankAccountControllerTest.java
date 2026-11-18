@@ -48,17 +48,17 @@ class BankAccountControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Conta principal",
-                                  "financialInstitution": "Banco",
+                                  "name": "Main account",
+                                  "financialInstitution": "Bank",
                                   "initialBalance": 125.5,
-                                  "context": "PESSOAL"
+                                  "context": "PERSONAL"
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(response.id().toString()))
-                .andExpect(jsonPath("$.name").value("Conta principal"))
+                .andExpect(jsonPath("$.name").value("Main account"))
                 .andExpect(jsonPath("$.initialBalance").value(125.5))
-                .andExpect(jsonPath("$.context").value("PESSOAL"))
+                .andExpect(jsonPath("$.context").value("PERSONAL"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()));
 
         verify(bankAccountService).createBankAccount(userId, request());
@@ -73,9 +73,9 @@ class BankAccountControllerTest {
                         .content("""
                                 {
                                   "name": " ",
-                                  "financialInstitution": "Banco",
+                                  "financialInstitution": "Bank",
                                   "initialBalance": 125.5,
-                                  "context": "PESSOAL"
+                                  "context": "PERSONAL"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -106,7 +106,7 @@ class BankAccountControllerTest {
 
         mockMvc.perform(get("/api/users/{userId}/bank-accounts", userId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Conta principal"))
+                .andExpect(jsonPath("$[0].name").value("Main account"))
                 .andExpect(jsonPath("$[0].userId").value(userId.toString()));
 
         verify(bankAccountService).getBankAccounts(userId);
@@ -122,7 +122,7 @@ class BankAccountControllerTest {
         mockMvc.perform(get("/api/users/{userId}/bank-accounts/{bankAccountId}", userId, bankAccountId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(bankAccountId.toString()))
-                .andExpect(jsonPath("$.name").value("Conta principal"))
+                .andExpect(jsonPath("$.name").value("Main account"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()));
 
         verify(bankAccountService).getBankAccount(userId, bankAccountId);
@@ -149,12 +149,12 @@ class BankAccountControllerTest {
         UUID bankAccountId = UUID.randomUUID();
         BankAccountResponse response = new BankAccountResponse(
                 bankAccountId,
-                "Conta principal",
-                "Banco",
+                "Main account",
+                "Bank",
                 125.5,
                 125.5,
                 Instant.parse("2026-11-15T12:00:00Z"),
-                Context.PESSOAL,
+                Context.PERSONAL,
                 userId);
         when(bankAccountService.updateBankAccount(userId, bankAccountId, request()))
                 .thenReturn(response);
@@ -163,10 +163,10 @@ class BankAccountControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Conta principal",
-                                  "financialInstitution": "Banco",
+                                  "name": "Main account",
+                                  "financialInstitution": "Bank",
                                   "initialBalance": 125.5,
-                                  "context": "PESSOAL"
+                                  "context": "PERSONAL"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -185,7 +185,7 @@ class BankAccountControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Conta principal",
+                                  "name": "Main account",
                                   "financialInstitution": "Banco",
                                   "initialBalance": 125.5
                                 }
@@ -209,10 +209,10 @@ class BankAccountControllerTest {
 
     private BankAccountCreateRequest request() {
         return new BankAccountCreateRequest(
-                "Conta principal",
-                "Banco",
+                "Main account",
+                "Bank",
                 125.5,
-                Context.PESSOAL);
+                Context.PERSONAL);
     }
 
     private BankAccountResponse response(UUID userId) {
@@ -222,22 +222,22 @@ class BankAccountControllerTest {
     private BankAccountResponse response(UUID bankAccountId, UUID userId) {
         return new BankAccountResponse(
                 bankAccountId,
-                "Conta principal",
-                "Banco",
+                "Main account",
+                "Bank",
                 125.5,
                 125.5,
                 Instant.parse("2026-11-15T12:00:00Z"),
-                Context.PESSOAL,
+                Context.PERSONAL,
                 userId);
     }
 
     private String validRequestBody() {
         return """
                 {
-                  "name": "Conta principal",
-                  "financialInstitution": "Banco",
+                  "name": "Main account",
+                  "financialInstitution": "Bank",
                   "initialBalance": 125.5,
-                  "context": "PESSOAL"
+                  "context": "PERSONAL"
                 }
                 """;
     }

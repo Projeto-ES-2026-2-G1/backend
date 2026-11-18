@@ -200,9 +200,9 @@ class BankAccountServiceImplTest {
 
     private BankAccountCreateRequest request() {
         return new BankAccountCreateRequest(
-                "Conta principal",
+                "Main account",
                 "Banco",
                 100.0,
-                Context.PESSOAL);
+                Context.PERSONAL);
     }
 }
