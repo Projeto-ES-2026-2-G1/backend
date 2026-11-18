@@ -1,6 +1,6 @@
 package com.projeto.backend.model;
 
 public enum Context {
-    PESSOAL,
-    EMPRESA
+    PERSONAL,
+    COMPANY
 }
