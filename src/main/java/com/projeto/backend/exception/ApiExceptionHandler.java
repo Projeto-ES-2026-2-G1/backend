@@ -43,4 +43,10 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(Map.of("error", "Request validation failed"));
     }
+
+    @ExceptionHandler(DuplicateUserException.class)
+    public ResponseEntity<Map<String, String>> handleConflict(RuntimeException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", exception.getMessage()));
+    }
 }
