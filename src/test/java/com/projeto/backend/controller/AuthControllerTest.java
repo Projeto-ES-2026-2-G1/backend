@@ -1,10 +1,17 @@
 package com.projeto.backend.controller;
 
 import com.projeto.backend.dto.AccessTokenIssueResponse;
+import com.projeto.backend.dto.UserRegistrationRequest;
+import com.projeto.backend.dto.UserRegistrationResponse;
+import com.projeto.backend.dto.UserResponse;
 import com.projeto.backend.exception.ApiExceptionHandler;
+import com.projeto.backend.exception.DuplicateUserException;
 import com.projeto.backend.exception.InvalidCredentialsException;
 import com.projeto.backend.services.AuthService;
+import com.projeto.backend.services.UserService;
+import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -12,9 +19,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -29,6 +38,97 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private UserService userService;
+
+    @Test
+    void shouldRegisterUserAndReturnCreated() throws Exception {
+        UUID userId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-10-25T12:00:00Z");
+        when(userService.register(any(UserRegistrationRequest.class)))
+                .thenReturn(new UserRegistrationResponse(userId, "session-token", createdAt));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "document": "12345678901",
+                                  "name": "Maria Silva",
+                                  "password": "password123",
+                                  "email": "maria@example.com",
+                                  "phone": "83999999999"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.userId").value(userId.toString()))
+                .andExpect(jsonPath("$.token").value("session-token"))
+                .andExpect(jsonPath("$.createdAt").value("2026-10-25T12:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnConflictWhenRegisteringDuplicateUser() throws Exception {
+        when(userService.register(any(UserRegistrationRequest.class)))
+                .thenThrow(new DuplicateUserException("Document already registered"));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "document": "12345678901",
+                                  "name": "Maria Silva",
+                                  "password": "password123",
+                                  "email": "maria@example.com",
+                                  "phone": "83999999999"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Document already registered"));
+    }
+
+    @Test
+    void shouldGetUserById() throws Exception {
+        UUID userId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-10-25T12:00:00Z");
+        when(userService.getUserById(userId))
+                .thenReturn(new UserResponse(
+                        userId, "12345678901", "Maria Silva", "maria@example.com", "83999999999", now, now));
+
+        mockMvc.perform(get("/api/auth/users/{userId}", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(userId.toString()))
+                .andExpect(jsonPath("$.document").value("12345678901"))
+                .andExpect(jsonPath("$.email").value("maria@example.com"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserByIdDoesNotExist() throws Exception {
+        UUID userId = UUID.randomUUID();
+        when(userService.getUserById(userId))
+                .thenThrow(new EntityNotFoundException("User not found: " + userId));
+
+        mockMvc.perform(get("/api/auth/users/{userId}", userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+    }
+
+    @Test
+    void shouldGetUserByToken() throws Exception {
+        UUID userId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-10-25T12:00:00Z");
+        when(userService.getUserByToken("valid-token"))
+                .thenReturn(new UserResponse(
+                        userId, "12345678901", "Maria Silva", "maria@example.com", null, now, now));
+
+        mockMvc.perform(post("/api/auth/me")
+                        .contentType("application/json")
+                        .content("{\"token\":\"valid-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.id").value(userId.toString()))
+                .andExpect(jsonPath("$.email").value("maria@example.com"));
+    }
 
     @Test
     void shouldReturnTokenOnValidCredentials() throws Exception {
