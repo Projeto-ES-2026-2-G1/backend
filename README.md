@@ -48,6 +48,10 @@ Endpoints:
 * `POST /api/auth/register` → recebe `{document, name, password, email, phone}`, cadastra o usuário com senha em hash BCrypt e retorna `201 Created` com `{userId, token, createdAt}` (400 para dados inválidos; 409 se CPF/CNPJ ou e-mail já estiverem cadastrados).
 * `GET /api/auth/users/{userId}` → resgata os dados públicos de um usuário registrado pelo seu ID (`200 OK`; `404 Not Found` se não existir).
 * `POST /api/auth/me` → recebe `{token}` e retorna os dados do usuário associado à sessão ativa (`200 OK`; `401 Unauthorized` se o token for inválido ou expirado).
+* `GET /api/users/{userId}/categories?context={PERSONAL|COMPANY}` → lista as categorias disponíveis (padrão do sistema + personalizadas do usuário) para o contexto financeiro informado (`200 OK`).
+* `POST /api/users/{userId}/categories` → cria uma categoria personalizada vinculada ao usuário, recebendo `{name, context}`. Retorna `201 Created` (`400` para dados inválidos; falha se o nome já estiver em uso no mesmo contexto).
+* `PUT /api/users/{userId}/categories/{categoryId}` → atualiza o nome e/ou contexto de uma categoria personalizada (`200 OK`; `404` se tentar editar uma categoria padrão do sistema ou pertencente a outro usuário).
+* `DELETE /api/users/{userId}/categories/{categoryId}` → exclui uma categoria personalizada do usuário retornando `204 No Content` (`404` se a categoria não pertencer ao usuário logado).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
