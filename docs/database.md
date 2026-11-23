@@ -17,7 +17,26 @@ erDiagram
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
+    devices {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR(43) jkt
+        VARCHAR(255) user_agent
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ last_seen_at
+    }
+    dpop_proof_jtis {
+        VARCHAR(43) jkt PK
+        VARCHAR(64) jti PK
+        TIMESTAMPTZ expires_at
+    }
+    users ||--o{ devices : "possui"
 ```
 
 Convenção: `document` guarda só dígitos, sem máscara (11 = CPF, 14 = CNPJ);
 `password` guarda hash, nunca texto claro.
+
+`devices.jkt` é o thumbprint SHA-256 (RFC 7638) da chave pública do dispositivo,
+em base64url (43 caracteres); a chave pública em si não é armazenada.
+`(user_id, jkt)` é único. `dpop_proof_jtis` guarda os `jti` de provas DPoP já
+aceitas, por chave, até `expires_at`, para bloquear replay.
