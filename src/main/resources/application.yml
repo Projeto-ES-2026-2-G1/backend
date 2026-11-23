@@ -29,6 +29,10 @@ access-token:
   retention: ${ACCESS_TOKEN_RETENTION:P30D}
   cleanup-interval: ${ACCESS_TOKEN_CLEANUP_INTERVAL:PT24H}
 
+dpop:
+  max-age: ${DPOP_MAX_AGE:PT2M}
+  clock-skew: ${DPOP_CLOCK_SKEW:PT1M}
+
 server:
   port: 8080
 
