@@ -17,6 +17,7 @@ import com.projeto.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -78,16 +79,17 @@ class BankAccountServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
         BankAccountCreateRequest request = request();
-        when(bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId))
-                .thenReturn(Optional.of(bankAccount));
+        when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
+                .thenReturn(List.of(bankAccount));
         when(bankAccountRepository.save(bankAccount)).thenReturn(bankAccount);
         when(bankAccount.getUser()).thenReturn(user);
         when(bankAccount.getInitialBalance()).thenReturn(50.0);
+        when(bankAccount.getCurrentBalance()).thenReturn(50.0);
         when(user.getId()).thenReturn(userId);
 
         BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request);
 
-        verify(bankAccountRepository).findByIdAndUser_Id(bankAccountId, userId);
+        verify(bankAccountRepository).findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId);
         verify(bankAccount).setName(request.name());
         verify(bankAccount).setFinancialInstitution(request.financialInstitution());
         verify(bankAccount).setInitialBalance(request.initialBalance());
@@ -97,12 +99,43 @@ class BankAccountServiceImplTest {
     }
 
     @Test
+    void shouldKeepTransactionsInCurrentBalanceWhenInitialBalanceChanges() {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+        BankAccount account = new BankAccount("Account", "Bank", 50.0, Context.PERSONAL, user);
+        account.setCurrentBalance(30.0);
+        when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
+                .thenReturn(List.of(account));
+        when(bankAccountRepository.save(account)).thenReturn(account);
+
+        BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request());
+
+        assertEquals(100.0, response.initialBalance());
+        assertEquals(80.0, response.currentBalance());
+    }
+
+    @Test
+    void shouldTreatMissingInitialBalanceAsZero() {
+        UUID userId = UUID.randomUUID();
+        UUID bankAccountId = UUID.randomUUID();
+        BankAccount account = new BankAccount("Account", "Bank", null, Context.PERSONAL, user);
+        account.setCurrentBalance(30.0);
+        when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
+                .thenReturn(List.of(account));
+        when(bankAccountRepository.save(account)).thenReturn(account);
+
+        BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request());
+
+        assertEquals(130.0, response.currentBalance());
+    }
+
+    @Test
     void shouldPreserveInitialBalanceTimestampWhenInitialBalanceDoesNotChange() {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
         BankAccountCreateRequest request = request();
-        when(bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId))
-                .thenReturn(Optional.of(bankAccount));
+        when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
+                .thenReturn(List.of(bankAccount));
         when(bankAccountRepository.save(bankAccount)).thenReturn(bankAccount);
         when(bankAccount.getInitialBalance()).thenReturn(request.initialBalance());
         when(bankAccount.getUser()).thenReturn(user);
@@ -111,14 +144,15 @@ class BankAccountServiceImplTest {
         bankAccountService.updateBankAccount(userId, bankAccountId, request);
 
         verify(bankAccount, org.mockito.Mockito.never()).setInitialBalance(request.initialBalance());
-        verify(bankAccount, org.mockito.Mockito.never()).setCurrentBalance(request.initialBalance());
+        verify(bankAccount, org.mockito.Mockito.never()).setCurrentBalance(any());
     }
 
     @Test
     void shouldNotUpdateBankAccountOwnedByAnotherUser() {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
-        when(bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId)).thenReturn(Optional.empty());
+        when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
+                .thenReturn(List.of());
 
         assertThrows(
                 EntityNotFoundException.class,
