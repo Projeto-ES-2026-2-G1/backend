@@ -40,6 +40,9 @@ import static org.mockito.Mockito.when;
 class ExpenseServiceImplTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 1, 15);
+    private static final UUID ID = new UUID(0, 1);
+    private static final UUID SECOND_ID = new UUID(0, 2);
+    private static final UUID THIRD_ID = new UUID(0, 3);
 
     @Mock
     private ExpenseRepository expenseRepository;
@@ -95,23 +98,23 @@ class ExpenseServiceImplTest {
 
     @Test
     void shouldChangeAndSaveExpense() {
-        Expense expense = expense(1L, DATE);
+        Expense expense = expense(ID, DATE);
         ExpenseRequest request = request();
-        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.of(expense));
+        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.of(expense));
         when(expenseRepository.save(expense)).thenReturn(expense);
 
-        ExpenseResponse response = expenseService.updateExpense(userId, 1L, request);
+        ExpenseResponse response = expenseService.updateExpense(userId, ID, request);
 
         verify(transactionManager).change(userId, expense, request);
-        assertEquals(1L, response.id());
+        assertEquals(ID, response.id());
         assertEquals("PIX", response.paymentMethod());
     }
 
     @Test
     void shouldNotUpdateExpenseOwnedByAnotherUser() {
-        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> expenseService.updateExpense(userId, 1L, request()));
+        assertThrows(EntityNotFoundException.class, () -> expenseService.updateExpense(userId, ID, request()));
 
         verifyNoInteractions(transactionManager);
     }
@@ -119,18 +122,18 @@ class ExpenseServiceImplTest {
     @Test
     void shouldListExpensesFromMostRecentToOldest() {
         when(expenseRepository.findByBankAccount_User_Id(userId)).thenReturn(List.of(
-                expense(1L, DATE), expense(2L, DATE.plusDays(1)), expense(3L, DATE)));
+                expense(ID, DATE), expense(SECOND_ID, DATE.plusDays(1)), expense(THIRD_ID, DATE)));
 
         List<ExpenseResponse> responses = expenseService.getExpenses(userId);
 
         verify(transactionManager).requireUser(userId);
-        assertEquals(List.of(2L, 3L, 1L), responses.stream().map(ExpenseResponse::id).toList());
+        assertEquals(List.of(SECOND_ID, THIRD_ID, ID), responses.stream().map(ExpenseResponse::id).toList());
     }
 
     @Test
     void shouldListExpensesByContext() {
         when(expenseRepository.findByBankAccount_User_IdAndContext(userId, Context.PERSONAL))
-                .thenReturn(List.of(expense(1L, DATE)));
+                .thenReturn(List.of(expense(ID, DATE)));
 
         List<ExpenseResponse> responses = expenseService.getExpensesByContext(userId, Context.PERSONAL);
 
@@ -154,7 +157,7 @@ class ExpenseServiceImplTest {
     void shouldListExpensesByPeriod() {
         LocalDate endDate = DATE.plusDays(10);
         when(expenseRepository.findByBankAccount_IdAndDateBetween(account.getId(), DATE, endDate))
-                .thenReturn(List.of(expense(1L, DATE)));
+                .thenReturn(List.of(expense(ID, DATE)));
 
         List<ExpenseResponse> responses =
                 expenseService.getExpensesByPeriod(userId, account.getId(), DATE, endDate);
@@ -178,25 +181,25 @@ class ExpenseServiceImplTest {
 
     @Test
     void shouldFindExpenseOwnedByUser() {
-        when(expenseRepository.findByIdAndBankAccount_User_Id(1L, userId))
-                .thenReturn(Optional.of(expense(1L, DATE)));
+        when(expenseRepository.findByIdAndBankAccount_User_Id(ID, userId))
+                .thenReturn(Optional.of(expense(ID, DATE)));
 
-        assertEquals(1L, expenseService.getExpense(userId, 1L).id());
+        assertEquals(ID, expenseService.getExpense(userId, ID).id());
     }
 
     @Test
     void shouldNotFindExpenseOwnedByAnotherUser() {
-        when(expenseRepository.findByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(expenseRepository.findByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> expenseService.getExpense(userId, 1L));
+        assertThrows(EntityNotFoundException.class, () -> expenseService.getExpense(userId, ID));
     }
 
     @Test
     void shouldRevertBalanceBeforeDeletingExpense() {
-        Expense expense = expense(1L, DATE);
-        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.of(expense));
+        Expense expense = expense(ID, DATE);
+        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.of(expense));
 
-        expenseService.deleteExpense(userId, 1L);
+        expenseService.deleteExpense(userId, ID);
 
         InOrder order = inOrder(transactionManager, expenseRepository);
         order.verify(transactionManager).revert(userId, expense);
@@ -205,9 +208,9 @@ class ExpenseServiceImplTest {
 
     @Test
     void shouldNotDeleteExpenseOwnedByAnotherUser() {
-        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(expenseRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> expenseService.deleteExpense(userId, 1L));
+        assertThrows(EntityNotFoundException.class, () -> expenseService.deleteExpense(userId, ID));
 
         verify(expenseRepository, never()).delete(any());
         verifyNoInteractions(transactionManager);
@@ -229,7 +232,7 @@ class ExpenseServiceImplTest {
         expense.setBankAccount(account);
     }
 
-    private Expense expense(Long id, LocalDate date) {
+    private Expense expense(UUID id, LocalDate date) {
         Expense expense = new Expense();
         copy(request(), expense);
         expense.setId(id);

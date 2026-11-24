@@ -40,6 +40,9 @@ import static org.mockito.Mockito.when;
 class IncomeServiceImplTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 1, 15);
+    private static final UUID ID = new UUID(0, 1);
+    private static final UUID SECOND_ID = new UUID(0, 2);
+    private static final UUID THIRD_ID = new UUID(0, 3);
 
     @Mock
     private IncomeRepository incomeRepository;
@@ -94,22 +97,22 @@ class IncomeServiceImplTest {
 
     @Test
     void shouldChangeAndSaveIncome() {
-        Income income = income(1L, DATE);
+        Income income = income(ID, DATE);
         IncomeRequest request = request();
-        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.of(income));
+        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.of(income));
         when(incomeRepository.save(income)).thenReturn(income);
 
-        IncomeResponse response = incomeService.updateIncome(userId, 1L, request);
+        IncomeResponse response = incomeService.updateIncome(userId, ID, request);
 
         verify(transactionManager).change(userId, income, request);
-        assertEquals(1L, response.id());
+        assertEquals(ID, response.id());
     }
 
     @Test
     void shouldNotUpdateIncomeOwnedByAnotherUser() {
-        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> incomeService.updateIncome(userId, 1L, request()));
+        assertThrows(EntityNotFoundException.class, () -> incomeService.updateIncome(userId, ID, request()));
 
         verifyNoInteractions(transactionManager);
     }
@@ -117,18 +120,18 @@ class IncomeServiceImplTest {
     @Test
     void shouldListIncomesFromMostRecentToOldest() {
         when(incomeRepository.findByBankAccount_User_Id(userId)).thenReturn(List.of(
-                income(1L, DATE), income(2L, DATE.plusDays(1)), income(3L, DATE)));
+                income(ID, DATE), income(SECOND_ID, DATE.plusDays(1)), income(THIRD_ID, DATE)));
 
         List<IncomeResponse> responses = incomeService.getIncomes(userId);
 
         verify(transactionManager).requireUser(userId);
-        assertEquals(List.of(2L, 3L, 1L), responses.stream().map(IncomeResponse::id).toList());
+        assertEquals(List.of(SECOND_ID, THIRD_ID, ID), responses.stream().map(IncomeResponse::id).toList());
     }
 
     @Test
     void shouldListIncomesByContext() {
         when(incomeRepository.findByBankAccount_User_IdAndContext(userId, Context.PERSONAL))
-                .thenReturn(List.of(income(1L, DATE)));
+                .thenReturn(List.of(income(ID, DATE)));
 
         List<IncomeResponse> responses = incomeService.getIncomesByContext(userId, Context.PERSONAL);
 
@@ -152,7 +155,7 @@ class IncomeServiceImplTest {
     void shouldListIncomesByPeriod() {
         LocalDate endDate = DATE.plusDays(10);
         when(incomeRepository.findByBankAccount_IdAndDateBetween(account.getId(), DATE, endDate))
-                .thenReturn(List.of(income(1L, DATE)));
+                .thenReturn(List.of(income(ID, DATE)));
 
         List<IncomeResponse> responses =
                 incomeService.getIncomesByPeriod(userId, account.getId(), DATE, endDate);
@@ -176,25 +179,25 @@ class IncomeServiceImplTest {
 
     @Test
     void shouldFindIncomeOwnedByUser() {
-        when(incomeRepository.findByIdAndBankAccount_User_Id(1L, userId))
-                .thenReturn(Optional.of(income(1L, DATE)));
+        when(incomeRepository.findByIdAndBankAccount_User_Id(ID, userId))
+                .thenReturn(Optional.of(income(ID, DATE)));
 
-        assertEquals(1L, incomeService.getIncome(userId, 1L).id());
+        assertEquals(ID, incomeService.getIncome(userId, ID).id());
     }
 
     @Test
     void shouldNotFindIncomeOwnedByAnotherUser() {
-        when(incomeRepository.findByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(incomeRepository.findByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> incomeService.getIncome(userId, 1L));
+        assertThrows(EntityNotFoundException.class, () -> incomeService.getIncome(userId, ID));
     }
 
     @Test
     void shouldRevertBalanceBeforeDeletingIncome() {
-        Income income = income(1L, DATE);
-        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.of(income));
+        Income income = income(ID, DATE);
+        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.of(income));
 
-        incomeService.deleteIncome(userId, 1L);
+        incomeService.deleteIncome(userId, ID);
 
         InOrder order = inOrder(transactionManager, incomeRepository);
         order.verify(transactionManager).revert(userId, income);
@@ -203,9 +206,9 @@ class IncomeServiceImplTest {
 
     @Test
     void shouldNotDeleteIncomeOwnedByAnotherUser() {
-        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(1L, userId)).thenReturn(Optional.empty());
+        when(incomeRepository.findWithLockByIdAndBankAccount_User_Id(ID, userId)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> incomeService.deleteIncome(userId, 1L));
+        assertThrows(EntityNotFoundException.class, () -> incomeService.deleteIncome(userId, ID));
 
         verify(incomeRepository, never()).delete(any());
         verifyNoInteractions(transactionManager);
@@ -227,7 +230,7 @@ class IncomeServiceImplTest {
         income.setBankAccount(account);
     }
 
-    private Income income(Long id, LocalDate date) {
+    private Income income(UUID id, LocalDate date) {
         Income income = new Income();
         copy(request(), income);
         income.setId(id);
