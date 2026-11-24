@@ -7,6 +7,7 @@ import com.projeto.backend.model.Device;
 import com.projeto.backend.repository.AccessTokenRepository;
 import com.projeto.backend.repository.DeviceRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.AuthenticatedPrincipal;
 import com.projeto.backend.security.DeviceBinding;
 import jakarta.persistence.EntityNotFoundException;
 import java.nio.charset.StandardCharsets;
@@ -18,12 +19,16 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AccessTokenService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AccessTokenService.class);
 
     private static final int TOKEN_BYTES = 32;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -64,7 +69,7 @@ public class AccessTokenService {
     }
 
     @Transactional
-    public UUID retrieveUserId(String token) {
+    public AuthenticatedPrincipal authenticate(String token, String jkt) {
         if (token == null || token.isBlank()) {
             throw new InvalidAccessTokenException();
         }
@@ -77,8 +82,15 @@ public class AccessTokenService {
             throw new InvalidAccessTokenException();
         }
 
+        Device device = accessToken.getDevice();
+        if (!device.getJkt().equals(jkt)) {
+            logger.warn("Access token presented with a key from another device");
+            throw new InvalidAccessTokenException();
+        }
+
         accessToken.setLastRequestedAt(now);
-        return accessToken.getUser().getId();
+        device.markSeen(now);
+        return new AuthenticatedPrincipal(accessToken.getUser().getId(), device.getId());
     }
 
     private String generateToken() {

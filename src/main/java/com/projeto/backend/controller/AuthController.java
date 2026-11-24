@@ -2,11 +2,11 @@ package com.projeto.backend.controller;
 
 import com.projeto.backend.common.logging.aspect.Loggable;
 import com.projeto.backend.dto.AccessTokenIssueResponse;
-import com.projeto.backend.dto.AccessTokenRedeemRequest;
 import com.projeto.backend.dto.LoginRequest;
 import com.projeto.backend.dto.UserRegistrationRequest;
 import com.projeto.backend.dto.UserRegistrationResponse;
 import com.projeto.backend.dto.UserResponse;
+import com.projeto.backend.security.AuthenticatedPrincipal;
 import com.projeto.backend.security.DpopProofService;
 import com.projeto.backend.services.AuthService;
 import com.projeto.backend.services.UserService;
@@ -24,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -90,15 +91,15 @@ public class AuthController {
         return ResponseEntity.ok(userService.getUserById(userId));
     }
 
-    @PostMapping("/me")
+    @GetMapping("/me")
     @Loggable
-    @Operation(summary = "Resgata os dados do usuário registrado a partir do token de sessão")
+    @Operation(summary = "Retorna os dados do usuário autenticado")
     @ApiResponse(responseCode = "200", description = "Usuário autenticado retornado com sucesso")
-    @ApiResponse(responseCode = "401", description = "Token inválido ou expirado")
-    public ResponseEntity<UserResponse> getUserByToken(
-            @Valid @RequestBody AccessTokenRedeemRequest request) {
+    @ApiResponse(responseCode = "401", description = "Token ou prova DPoP inválidos")
+    public ResponseEntity<UserResponse> getAuthenticatedUser(
+            @RequestAttribute(AuthenticatedPrincipal.REQUEST_ATTRIBUTE) AuthenticatedPrincipal principal) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(userService.getUserByToken(request.token()));
+                .body(userService.getUserById(principal.userId()));
     }
 }

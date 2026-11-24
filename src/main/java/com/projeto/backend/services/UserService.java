@@ -11,6 +11,4 @@ public interface UserService {
     UserRegistrationResponse register(UserRegistrationRequest request, DeviceBinding device);
 
     UserResponse getUserById(UUID userId);
-
-    UserResponse getUserByToken(String token);
 }

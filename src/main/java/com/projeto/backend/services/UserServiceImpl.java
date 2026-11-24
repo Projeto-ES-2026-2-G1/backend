@@ -77,13 +77,6 @@ public class UserServiceImpl implements UserService {
         return toUserResponse(user);
     }
 
-    @Override
-    @Transactional
-    public UserResponse getUserByToken(String token) {
-        UUID userId = accessTokenService.retrieveUserId(token);
-        return getUserById(userId);
-    }
-
     private UserResponse toUserResponse(User user) {
         return new UserResponse(
                 user.getId(),
