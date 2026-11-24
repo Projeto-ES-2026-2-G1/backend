@@ -12,7 +12,7 @@ public interface IncomeService {
 
     IncomeResponse createIncome(UUID userId, @Valid IncomeRequest request);
 
-    IncomeResponse updateIncome(UUID userId, Long incomeId, @Valid IncomeRequest request);
+    IncomeResponse updateIncome(UUID userId, UUID incomeId, @Valid IncomeRequest request);
 
     List<IncomeResponse> getIncomes(UUID userId);
 
@@ -20,7 +20,7 @@ public interface IncomeService {
 
     List<IncomeResponse> getIncomesByPeriod(UUID userId, UUID bankAccountId, LocalDate startDate, LocalDate endDate);
 
-    IncomeResponse getIncome(UUID userId, Long incomeId);
+    IncomeResponse getIncome(UUID userId, UUID incomeId);
 
-    void deleteIncome(UUID userId, Long incomeId);
+    void deleteIncome(UUID userId, UUID incomeId);
 }

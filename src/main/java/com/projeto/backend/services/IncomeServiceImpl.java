@@ -35,7 +35,7 @@ public class IncomeServiceImpl implements IncomeService {
 
     @Override
     @Transactional
-    public IncomeResponse updateIncome(UUID userId, Long incomeId, IncomeRequest request) {
+    public IncomeResponse updateIncome(UUID userId, UUID incomeId, IncomeRequest request) {
         Income income = findForUpdate(userId, incomeId);
         transactionManager.change(userId, income, request);
         return toResponse(incomeRepository.save(income));
@@ -65,25 +65,25 @@ public class IncomeServiceImpl implements IncomeService {
 
     @Override
     @Transactional(readOnly = true)
-    public IncomeResponse getIncome(UUID userId, Long incomeId) {
+    public IncomeResponse getIncome(UUID userId, UUID incomeId) {
         return toResponse(incomeRepository.findByIdAndBankAccount_User_Id(incomeId, userId)
                 .orElseThrow(() -> notFound(incomeId)));
     }
 
     @Override
     @Transactional
-    public void deleteIncome(UUID userId, Long incomeId) {
+    public void deleteIncome(UUID userId, UUID incomeId) {
         Income income = findForUpdate(userId, incomeId);
         transactionManager.revert(userId, income);
         incomeRepository.delete(income);
     }
 
-    private Income findForUpdate(UUID userId, Long incomeId) {
+    private Income findForUpdate(UUID userId, UUID incomeId) {
         return incomeRepository.findWithLockByIdAndBankAccount_User_Id(incomeId, userId)
                 .orElseThrow(() -> notFound(incomeId));
     }
 
-    private EntityNotFoundException notFound(Long incomeId) {
+    private EntityNotFoundException notFound(UUID incomeId) {
         return new EntityNotFoundException("Income not found for user: " + incomeId);
     }
 

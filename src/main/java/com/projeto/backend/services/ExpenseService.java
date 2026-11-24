@@ -12,7 +12,7 @@ public interface ExpenseService {
 
     ExpenseResponse createExpense(UUID userId, @Valid ExpenseRequest request);
 
-    ExpenseResponse updateExpense(UUID userId, Long expenseId, @Valid ExpenseRequest request);
+    ExpenseResponse updateExpense(UUID userId, UUID expenseId, @Valid ExpenseRequest request);
 
     List<ExpenseResponse> getExpenses(UUID userId);
 
@@ -20,7 +20,7 @@ public interface ExpenseService {
 
     List<ExpenseResponse> getExpensesByPeriod(UUID userId, UUID bankAccountId, LocalDate startDate, LocalDate endDate);
 
-    ExpenseResponse getExpense(UUID userId, Long expenseId);
+    ExpenseResponse getExpense(UUID userId, UUID expenseId);
 
-    void deleteExpense(UUID userId, Long expenseId);
+    void deleteExpense(UUID userId, UUID expenseId);
 }

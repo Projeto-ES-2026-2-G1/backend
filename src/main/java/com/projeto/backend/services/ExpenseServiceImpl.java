@@ -36,7 +36,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     @Transactional
-    public ExpenseResponse updateExpense(UUID userId, Long expenseId, ExpenseRequest request) {
+    public ExpenseResponse updateExpense(UUID userId, UUID expenseId, ExpenseRequest request) {
         Expense expense = findForUpdate(userId, expenseId);
         transactionManager.change(userId, expense, request);
         expense.setPaymentMethod(request.paymentMethod());
@@ -67,25 +67,25 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     @Transactional(readOnly = true)
-    public ExpenseResponse getExpense(UUID userId, Long expenseId) {
+    public ExpenseResponse getExpense(UUID userId, UUID expenseId) {
         return toResponse(expenseRepository.findByIdAndBankAccount_User_Id(expenseId, userId)
                 .orElseThrow(() -> notFound(expenseId)));
     }
 
     @Override
     @Transactional
-    public void deleteExpense(UUID userId, Long expenseId) {
+    public void deleteExpense(UUID userId, UUID expenseId) {
         Expense expense = findForUpdate(userId, expenseId);
         transactionManager.revert(userId, expense);
         expenseRepository.delete(expense);
     }
 
-    private Expense findForUpdate(UUID userId, Long expenseId) {
+    private Expense findForUpdate(UUID userId, UUID expenseId) {
         return expenseRepository.findWithLockByIdAndBankAccount_User_Id(expenseId, userId)
                 .orElseThrow(() -> notFound(expenseId));
     }
 
-    private EntityNotFoundException notFound(Long expenseId) {
+    private EntityNotFoundException notFound(UUID expenseId) {
         return new EntityNotFoundException("Expense not found for user: " + expenseId);
     }
 
