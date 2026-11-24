@@ -175,6 +175,23 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldRejectLoginWithMultipleDpopHeaders() throws Exception {
+        User user = seedUser("12312312312", "login.multiple@example.com");
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .header(DpopProofService.DPOP_HEADER,
+                                device.proof("POST", "http://localhost/api/auth/login", null),
+                                device.proof("POST", "http://localhost/api/auth/login", null))
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("identifier", user.getDocument(), "password", PASSWORD))))
+                .andReturn();
+
+        assertEquals(401, login.getResponse().getStatus());
+        assertEquals(0, countRows("devices", user));
+    }
+
+    @Test
     void shouldRejectReplayedDpopProof() throws Exception {
         User user = seedUser("77788899900", "login.replay@example.com");
         String proof = device.proof("POST", "http://localhost/api/auth/login", null);

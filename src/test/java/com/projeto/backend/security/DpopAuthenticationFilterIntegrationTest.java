@@ -126,6 +126,15 @@ class DpopAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldRejectMultipleDpopHeaders() throws Exception {
+        expectUnauthorized(mockMvc.perform(get("/api/auth/me")
+                .header(HttpHeaders.AUTHORIZATION, "DPoP " + token)
+                .header(DpopProofService.DPOP_HEADER,
+                        device.proof("GET", ME_URL, token),
+                        device.proof("GET", ME_URL, token))));
+    }
+
+    @Test
     void shouldRejectIdleExpiredToken() throws Exception {
         jdbcTemplate.update(
                 "UPDATE access_tokens SET last_requested_at = now() - INTERVAL '31 minutes' WHERE user_id = ?",
