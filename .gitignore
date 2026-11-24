@@ -22,3 +22,6 @@ build/
 .opencode-review/
 .opencode/opencode.jsonc
 .env
+
+# Chave DPoP local gerada por scripts/dpop-proof.mjs
+.dpop-key.json
