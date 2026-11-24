@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record IncomeResponse(
-        Long id,
+        UUID id,
         BigDecimal amount,
         LocalDate date,
         String description,
