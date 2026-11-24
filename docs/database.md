@@ -30,7 +30,17 @@ erDiagram
         VARCHAR(64) jti PK
         TIMESTAMPTZ expires_at
     }
+    access_tokens {
+        UUID id PK
+        VARCHAR(64) token_hash UK
+        UUID user_id FK
+        UUID device_id FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ last_requested_at
+    }
     users ||--o{ devices : "possui"
+    users ||--o{ access_tokens : "possui"
+    devices ||--o{ access_tokens : "emite"
 ```
 
 Convenção: `document` guarda só dígitos, sem máscara (11 = CPF, 14 = CNPJ);
@@ -38,5 +48,7 @@ Convenção: `document` guarda só dígitos, sem máscara (11 = CPF, 14 = CNPJ);
 
 `devices.jkt` é o thumbprint SHA-256 (RFC 7638) da chave pública do dispositivo,
 em base64url (43 caracteres); a chave pública em si não é armazenada.
-`(user_id, jkt)` é único. `dpop_proof_jtis` guarda os `jti` de provas DPoP já
-aceitas, por chave, até `expires_at`, para bloquear replay.
+`(user_id, jkt)` é único. Todo token de acesso pertence a um dispositivo
+(`access_tokens.device_id`); apagar o dispositivo apaga os tokens dele.
+`dpop_proof_jtis` guarda os `jti` de provas DPoP já aceitas, por chave, até
+`expires_at`, para bloquear replay.
