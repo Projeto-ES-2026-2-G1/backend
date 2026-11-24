@@ -149,7 +149,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+    void shouldHidePathOfAnotherUser() throws Exception {
         User caller = createUser();
         UUID userId = UUID.randomUUID();
         String request = """
@@ -164,7 +164,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+                .andExpect(jsonPath("$.error").value("Not found"));
     }
 
     @Test

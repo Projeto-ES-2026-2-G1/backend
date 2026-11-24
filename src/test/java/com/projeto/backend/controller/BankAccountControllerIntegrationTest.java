@@ -205,7 +205,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+    void shouldHidePathOfAnotherUser() throws Exception {
         User caller = createUser();
         UUID userId = UUID.randomUUID();
 
@@ -214,11 +214,11 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Account", 10.0, "PERSONAL")))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+                .andExpect(jsonPath("$.error").value("Not found"));
 
         mockMvc.perform(get("/api/users/{userId}/bank-accounts", userId).with(authenticatedAs(caller)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+                .andExpect(jsonPath("$.error").value("Not found"));
     }
 
     private String requestBody(String name, double initialBalance, String context) {
