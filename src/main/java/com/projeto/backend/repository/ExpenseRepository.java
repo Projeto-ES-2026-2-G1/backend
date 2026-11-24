@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
-public interface ExpenseRepository extends JpaRepository<Expense, Long> {
+public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
 
     List<Expense> findByBankAccountId(UUID bankAccountId);
 
@@ -20,8 +20,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     List<Expense> findByBankAccount_IdAndDateBetween(UUID bankAccountId, LocalDate startDate, LocalDate endDate);
 
-    Optional<Expense> findByIdAndBankAccount_User_Id(Long id, UUID userId);
+    Optional<Expense> findByIdAndBankAccount_User_Id(UUID id, UUID userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Expense> findWithLockByIdAndBankAccount_User_Id(Long id, UUID userId);
+    Optional<Expense> findWithLockByIdAndBankAccount_User_Id(UUID id, UUID userId);
 }
