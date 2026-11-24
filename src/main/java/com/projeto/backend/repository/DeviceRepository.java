@@ -1,6 +1,7 @@
 package com.projeto.backend.repository;
 
 import com.projeto.backend.model.Device;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 public interface DeviceRepository extends JpaRepository<Device, UUID> {
 
     Optional<Device> findByUser_IdAndJkt(UUID userId, String jkt);
+
+    @Modifying
+    @Query("DELETE FROM Device device WHERE device.lastSeenAt < :cutoff")
+    int deleteLastSeenAtBefore(@Param("cutoff") Instant cutoff);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """

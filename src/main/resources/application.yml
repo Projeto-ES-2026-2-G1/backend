@@ -32,9 +32,18 @@ access-token:
 dpop:
   max-age: ${DPOP_MAX_AGE:PT2M}
   clock-skew: ${DPOP_CLOCK_SKEW:PT1M}
+  jti-cleanup-interval: ${DPOP_JTI_CLEANUP_INTERVAL:PT10M}
+
+device:
+  retention: ${DEVICE_RETENTION:P30D}
+  cleanup-interval: ${DEVICE_CLEANUP_INTERVAL:PT24H}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:}
 
 server:
   port: 8080
+  forward-headers-strategy: native
 
 logging:
   level:
