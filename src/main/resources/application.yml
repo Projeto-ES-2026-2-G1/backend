@@ -31,7 +31,7 @@ access-token:
 
 dpop:
   max-age: ${DPOP_MAX_AGE:PT2M}
-  clock-skew: ${DPOP_CLOCK_SKEW:PT1M}
+  clock-skew: ${DPOP_CLOCK_SKEW:PT5M}
   jti-cleanup-interval: ${DPOP_JTI_CLEANUP_INTERVAL:PT10M}
 
 device:
