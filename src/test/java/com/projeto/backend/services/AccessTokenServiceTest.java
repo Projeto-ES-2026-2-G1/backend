@@ -8,6 +8,7 @@ import com.projeto.backend.model.User;
 import com.projeto.backend.repository.AccessTokenRepository;
 import com.projeto.backend.repository.DeviceRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.AuthenticatedPrincipal;
 import com.projeto.backend.security.DeviceBinding;
 import jakarta.persistence.EntityNotFoundException;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -102,21 +104,39 @@ class AccessTokenServiceTest {
     }
 
     @Test
-    void shouldRetrieveUserIdAndRefreshLastRequestTime() throws Exception {
+    void shouldAuthenticateTokenPresentedByItsDeviceAndRefreshLastSeen() throws Exception {
         String token = "token-value";
         UUID userId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
+        Device device = new Device(user, JKT, null);
+        ReflectionTestUtils.setField(device, "id", deviceId);
+        AccessToken accessToken = new AccessToken(hashToken(token), device);
+        Instant previousRequest = Instant.now().minus(Duration.ofMinutes(5));
+        accessToken.setLastRequestedAt(previousRequest);
+        device.markSeen(previousRequest);
+        when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
+
+        AuthenticatedPrincipal principal = service.authenticate(token, JKT);
+
+        assertEquals(userId, principal.userId());
+        assertEquals(deviceId, principal.deviceId());
+        assertTrue(accessToken.getLastRequestedAt().isAfter(previousRequest));
+        assertTrue(device.getLastSeenAt().isAfter(previousRequest));
+    }
+
+    @Test
+    void shouldRejectTokenPresentedWithKeyOfAnotherDevice() throws Exception {
+        String token = "stolen-token";
+        User user = new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", null);
         AccessToken accessToken = new AccessToken(hashToken(token), new Device(user, JKT, null));
         Instant previousRequest = Instant.now().minus(Duration.ofMinutes(5));
         accessToken.setLastRequestedAt(previousRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
 
-        UUID retrievedUserId = service.retrieveUserId(token);
-
-        assertEquals(userId, retrievedUserId);
-        assertTrue(accessToken.getLastRequestedAt().isAfter(previousRequest));
-        verify(accessTokenRepository).findByTokenHash(hashToken(token));
+        assertThrows(InvalidAccessTokenException.class, () -> service.authenticate(token, "b".repeat(43)));
+        assertEquals(previousRequest, accessToken.getLastRequestedAt());
     }
 
     @Test
@@ -124,7 +144,7 @@ class AccessTokenServiceTest {
         String token = "unknown-token";
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.empty());
 
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(token));
+        assertThrows(InvalidAccessTokenException.class, () -> service.authenticate(token, JKT));
     }
 
     @Test
@@ -136,13 +156,13 @@ class AccessTokenServiceTest {
         accessToken.setLastRequestedAt(expiredRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
 
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(token));
+        assertThrows(InvalidAccessTokenException.class, () -> service.authenticate(token, JKT));
         assertEquals(expiredRequest, accessToken.getLastRequestedAt());
     }
 
     @Test
     void shouldRejectBlankToken() {
-        assertThrows(InvalidAccessTokenException.class, () -> service.retrieveUserId(" "));
+        assertThrows(InvalidAccessTokenException.class, () -> service.authenticate(" ", JKT));
     }
 
     private static String hashToken(String token) throws Exception {

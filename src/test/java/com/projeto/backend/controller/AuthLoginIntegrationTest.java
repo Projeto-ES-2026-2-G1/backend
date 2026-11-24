@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -91,7 +92,7 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldLoginByDocumentAndRedeemToken() throws Exception {
+    void shouldLoginByDocumentAndUseToken() throws Exception {
         User user = seedUser("11122233344", "login.cpf@example.com");
 
         MvcResult login = login(user.getDocument(), PASSWORD);
@@ -102,15 +103,13 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
         assertFalse(body.get("createdAt").asText().isBlank());
         assertFalse(body.has("password"));
 
-        mockMvc.perform(post("/api/access-tokens/redeem")
-                        .contentType("application/json")
-                        .content("{\"token\":\"" + body.get("token").asText() + "\"}"))
+        mockMvc.perform(get("/api/auth/me").with(device.authorization(body.get("token").asText())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(user.getId().toString()));
+                .andExpect(jsonPath("$.id").value(user.getId().toString()));
     }
 
     @Test
-    void shouldLoginByCnpjAndRedeemToken() throws Exception {
+    void shouldLoginByCnpjAndUseToken() throws Exception {
         User user = seedUser("44555666777788", "login.cnpj@example.com");
 
         MvcResult login = login(user.getDocument(), PASSWORD);
@@ -119,11 +118,9 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
         JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
         assertFalse(body.get("token").asText().isBlank());
 
-        mockMvc.perform(post("/api/access-tokens/redeem")
-                        .contentType("application/json")
-                        .content("{\"token\":\"" + body.get("token").asText() + "\"}"))
+        mockMvc.perform(get("/api/auth/me").with(device.authorization(body.get("token").asText())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(user.getId().toString()));
+                .andExpect(jsonPath("$.id").value(user.getId().toString()));
     }
 
     @Test

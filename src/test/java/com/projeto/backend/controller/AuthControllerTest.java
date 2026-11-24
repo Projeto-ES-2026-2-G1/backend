@@ -8,6 +8,7 @@ import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.exception.DuplicateUserException;
 import com.projeto.backend.exception.InvalidCredentialsException;
 import com.projeto.backend.exception.InvalidDpopProofException;
+import com.projeto.backend.security.AuthenticatedPrincipal;
 import com.projeto.backend.security.DeviceBinding;
 import com.projeto.backend.security.DpopProofService;
 import com.projeto.backend.services.AuthService;
@@ -129,16 +130,16 @@ class AuthControllerTest {
     }
 
     @Test
-    void shouldGetUserByToken() throws Exception {
+    void shouldGetAuthenticatedUser() throws Exception {
         UUID userId = UUID.randomUUID();
         Instant now = Instant.parse("2026-10-25T12:00:00Z");
-        when(userService.getUserByToken("valid-token"))
+        when(userService.getUserById(userId))
                 .thenReturn(new UserResponse(
                         userId, "12345678901", "Maria Silva", "maria@example.com", null, now, now));
 
-        mockMvc.perform(post("/api/auth/me")
-                        .contentType("application/json")
-                        .content("{\"token\":\"valid-token\"}"))
+        mockMvc.perform(get("/api/auth/me")
+                        .requestAttr(AuthenticatedPrincipal.REQUEST_ATTRIBUTE,
+                                new AuthenticatedPrincipal(userId, UUID.randomUUID())))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.id").value(userId.toString()))

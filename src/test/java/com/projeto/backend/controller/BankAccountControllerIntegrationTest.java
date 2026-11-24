@@ -8,6 +8,8 @@ import com.projeto.backend.model.Context;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.BankAccountRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DpopTestSupport;
+import com.projeto.backend.services.AccessTokenService;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -18,6 +20,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,10 +47,19 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
     private UserRepository users;
 
     @Autowired
+    private AccessTokenService accessTokenService;
+
+    private final DpopTestSupport device = new DpopTestSupport();
+
+    @Autowired
     private BankAccountRepository bankAccounts;
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    private RequestPostProcessor authenticatedAs(User user) {
+        return device.authorization(accessTokenService.issueToken(user.getId(), device.binding()).token());
+    }
 
     private User createUser() {
         String document = String.format(
@@ -68,6 +80,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         String createRequest = requestBody("Main account", 125.5, "PERSONAL");
 
         String response = mockMvc.perform(post(baseUrl)
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createRequest))
                 .andExpect(status().isCreated())
@@ -88,12 +101,12 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         assertEquals(125.5, saved.getCurrentBalance());
         assertEquals(Context.PERSONAL, saved.getContext());
 
-        mockMvc.perform(get(baseUrl))
+        mockMvc.perform(get(baseUrl).with(authenticatedAs(user)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(bankAccountId.toString()));
 
-        String beforeUpdate = mockMvc.perform(get(baseUrl + "/" + bankAccountId))
+        String beforeUpdate = mockMvc.perform(get(baseUrl + "/" + bankAccountId).with(authenticatedAs(user)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(bankAccountId.toString()))
                 .andReturn()
@@ -103,6 +116,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
                 objectMapper.readTree(beforeUpdate).get("initialBalanceUpdatedAt").asText());
 
         String updateResponse = mockMvc.perform(put(baseUrl + "/" + bankAccountId)
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Updated account", 200.0, "COMPANY")))
                 .andExpect(status().isOk())
@@ -123,7 +137,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         assertEquals(200.0, updated.getCurrentBalance());
         assertEquals(Context.COMPANY, updated.getContext());
 
-        mockMvc.perform(delete(baseUrl + "/" + bankAccountId))
+        mockMvc.perform(delete(baseUrl + "/" + bankAccountId).with(authenticatedAs(user)))
                 .andExpect(status().isNoContent());
 
         assertFalse(bankAccounts.existsById(bankAccountId));
@@ -134,6 +148,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         User user = createUser();
         String baseUrl = "/api/users/" + user.getId() + "/bank-accounts";
         String createResponse = mockMvc.perform(post(baseUrl)
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Main account", 125.5, "PERSONAL")))
                 .andExpect(status().isCreated())
@@ -141,7 +156,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
                 .getResponse()
                 .getContentAsString();
         UUID bankAccountId = UUID.fromString(objectMapper.readTree(createResponse).get("id").asText());
-        String persistedResponse = mockMvc.perform(get(baseUrl + "/" + bankAccountId))
+        String persistedResponse = mockMvc.perform(get(baseUrl + "/" + bankAccountId).with(authenticatedAs(user)))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -150,6 +165,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         String timestamp = persistedJson.get("initialBalanceUpdatedAt").asText();
 
         mockMvc.perform(put(baseUrl + "/" + bankAccountId)
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Other name", 125.5, "COMPANY")))
                 .andExpect(status().isOk())
@@ -168,15 +184,16 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
                 owner));
         String otherUserUrl = "/api/users/" + otherUser.getId() + "/bank-accounts/" + account.getId();
 
-        mockMvc.perform(get(otherUserUrl))
+        mockMvc.perform(get(otherUserUrl).with(authenticatedAs(otherUser)))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(put(otherUserUrl)
+                        .with(authenticatedAs(otherUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Unauthorized account update", 300.0, "COMPANY")))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete(otherUserUrl))
+        mockMvc.perform(delete(otherUserUrl).with(authenticatedAs(otherUser)))
                 .andExpect(status().isNotFound());
 
         BankAccount unchanged = bankAccounts.findById(account.getId()).orElseThrow();
@@ -189,15 +206,17 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        User caller = createUser();
         UUID userId = UUID.randomUUID();
 
         mockMvc.perform(post("/api/users/{userId}/bank-accounts", userId)
+                        .with(authenticatedAs(caller))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody("Account", 10.0, "PERSONAL")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("User not found: " + userId));
 
-        mockMvc.perform(get("/api/users/{userId}/bank-accounts", userId))
+        mockMvc.perform(get("/api/users/{userId}/bank-accounts", userId).with(authenticatedAs(caller)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("User not found: " + userId));
     }

@@ -73,7 +73,7 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
         String userId = json.get("userId").asText();
         String token = json.get("token").asText();
 
-        mockMvc.perform(get("/api/auth/users/{userId}", userId))
+        mockMvc.perform(get("/api/auth/users/{userId}", userId).with(device.authorization(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(userId))
                 .andExpect(jsonPath("$.document").value("12345678901"))
@@ -82,9 +82,7 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.phone").value("83988887777"))
                 .andExpect(jsonPath("$.password").doesNotExist());
 
-        mockMvc.perform(post("/api/auth/me")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"" + token + "\"}"))
+        mockMvc.perform(get("/api/auth/me").with(device.authorization(token)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.id").value(userId))

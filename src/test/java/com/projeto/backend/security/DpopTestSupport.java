@@ -15,6 +15,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 public final class DpopTestSupport {
@@ -35,6 +36,19 @@ public final class DpopTestSupport {
         } catch (JOSEException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    public DeviceBinding binding() {
+        return new DeviceBinding(jkt(), "JUnit");
+    }
+
+    public RequestPostProcessor authorization(String accessToken) {
+        return request -> {
+            request.addHeader(HttpHeaders.AUTHORIZATION, "DPoP " + accessToken);
+            request.addHeader(DpopProofService.DPOP_HEADER,
+                    proof(request.getMethod(), request.getRequestURL().toString(), accessToken));
+            return request;
+        };
     }
 
     public RequestPostProcessor proof() {

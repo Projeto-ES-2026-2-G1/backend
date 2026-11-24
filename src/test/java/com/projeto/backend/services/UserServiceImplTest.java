@@ -176,19 +176,4 @@ class UserServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> userService.getUserById(userId));
     }
-
-    @Test
-    void shouldGetUserByToken() {
-        UUID userId = UUID.randomUUID();
-        User user = new User("12345678901", "Maria Silva", "hash", "maria@example.com", null);
-        ReflectionTestUtils.setField(user, "id", userId);
-
-        when(accessTokenService.retrieveUserId("valid-token")).thenReturn(userId);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-
-        UserResponse response = userService.getUserByToken("valid-token");
-
-        assertEquals(userId, response.id());
-        assertEquals("maria@example.com", response.email());
-    }
 }
