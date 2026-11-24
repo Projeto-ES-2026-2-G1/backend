@@ -3,9 +3,12 @@ package com.projeto.backend.services;
 import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.exception.InvalidAccessTokenException;
 import com.projeto.backend.model.AccessToken;
+import com.projeto.backend.model.Device;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.AccessTokenRepository;
+import com.projeto.backend.repository.DeviceRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DeviceBinding;
 import jakarta.persistence.EntityNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -38,6 +41,8 @@ class AccessTokenServiceTest {
 
     private static final String PASSWORD_HASH =
             "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789AB";
+    private static final String JKT = "a".repeat(43);
+    private static final DeviceBinding DEVICE = new DeviceBinding(JKT, "JUnit");
 
     @Mock
     private AccessTokenRepository accessTokenRepository;
@@ -45,22 +50,27 @@ class AccessTokenServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private DeviceRepository deviceRepository;
+
     private AccessTokenService service;
 
     @BeforeEach
     void setUp() {
-        service = new AccessTokenService(accessTokenRepository, userRepository, Duration.ofMinutes(30));
+        service = new AccessTokenService(accessTokenRepository, userRepository, deviceRepository, Duration.ofMinutes(30));
     }
 
     @Test
     void shouldIssueTokenAndPersistOnlyItsHash() throws Exception {
         UUID userId = UUID.randomUUID();
         User user = new User("12345678901", "Adley Silva Mendes", PASSWORD_HASH, "adley@example.com", null);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        Device device = new Device(user, JKT, "JUnit");
+        when(userRepository.existsById(userId)).thenReturn(true);
+        when(deviceRepository.findByUser_IdAndJkt(userId, JKT)).thenReturn(Optional.of(device));
         when(accessTokenRepository.save(any(AccessToken.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        AccessTokenIssueResponse response = service.issueToken(userId);
+        AccessTokenIssueResponse response = service.issueToken(userId, DEVICE);
 
         byte[] tokenBytes = Base64.getUrlDecoder().decode(response.token());
         assertEquals(32, tokenBytes.length);
@@ -75,16 +85,19 @@ class AccessTokenServiceTest {
         assertEquals(expectedHash, savedToken.getTokenHash());
         assertNotEquals(response.token(), savedToken.getTokenHash());
         assertEquals(user, savedToken.getUser());
+        assertEquals(device, savedToken.getDevice());
+        verify(deviceRepository).upsert(userId, JKT, "JUnit");
         assertEquals(response.createdAt(), savedToken.getCreatedAt());
     }
 
     @Test
     void shouldRejectIssuanceForUnknownUser() {
         UUID userId = UUID.randomUUID();
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userRepository.existsById(userId)).thenReturn(false);
 
-        assertThrows(EntityNotFoundException.class, () -> service.issueToken(userId));
+        assertThrows(EntityNotFoundException.class, () -> service.issueToken(userId, DEVICE));
 
+        verify(deviceRepository, never()).upsert(any(), any(), any());
         verify(accessTokenRepository, never()).save(any(AccessToken.class));
     }
 
@@ -94,7 +107,7 @@ class AccessTokenServiceTest {
         UUID userId = UUID.randomUUID();
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
-        AccessToken accessToken = new AccessToken(hashToken(token), user);
+        AccessToken accessToken = new AccessToken(hashToken(token), new Device(user, JKT, null));
         Instant previousRequest = Instant.now().minus(Duration.ofMinutes(5));
         accessToken.setLastRequestedAt(previousRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));
@@ -118,7 +131,7 @@ class AccessTokenServiceTest {
     void shouldRejectExpiredToken() throws Exception {
         String token = "expired-token";
         User user = new User("12345678901", "Maria Silva", PASSWORD_HASH, "maria@example.com", null);
-        AccessToken accessToken = new AccessToken(hashToken(token), user);
+        AccessToken accessToken = new AccessToken(hashToken(token), new Device(user, JKT, null));
         Instant expiredRequest = Instant.now().minus(Duration.ofMinutes(31));
         accessToken.setLastRequestedAt(expiredRequest);
         when(accessTokenRepository.findByTokenHash(hashToken(token))).thenReturn(Optional.of(accessToken));

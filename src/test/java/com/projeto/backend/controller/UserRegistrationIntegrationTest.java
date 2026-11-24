@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.projeto.backend.AbstractIntegrationTest;
 import com.projeto.backend.repository.AccessTokenRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DpopTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -36,6 +38,8 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private AccessTokenRepository accessTokenRepository;
 
+    private final DpopTestSupport device = new DpopTestSupport();
+
     @BeforeEach
     void cleanDatabase() {
         accessTokenRepository.deleteAll();
@@ -55,6 +59,7 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerPayload))
                 .andExpect(status().isCreated())
@@ -99,15 +104,37 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").isNotEmpty());
+    }
+
+    @Test
+    void shouldRejectRegistrationWithoutDpopProofAndNotCreateUser() throws Exception {
+        String payload = """
+                {
+                  "document": "12345678901",
+                  "name": "Joao Silva",
+                  "password": "password123",
+                  "email": "joao@example.com"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Invalid DPoP proof"));
+
+        assertTrue(userRepository.findByDocument("12345678901").isEmpty());
     }
 
     @Test
@@ -122,6 +149,7 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())

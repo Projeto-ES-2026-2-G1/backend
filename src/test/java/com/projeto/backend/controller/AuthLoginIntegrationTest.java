@@ -6,6 +6,8 @@ import com.projeto.backend.AbstractIntegrationTest;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.AccessTokenRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DpopProofService;
+import com.projeto.backend.security.DpopTestSupport;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -53,6 +56,11 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private final DpopTestSupport device = new DpopTestSupport();
 
     private final List<UUID> createdUserIds = new ArrayList<>();
     private final List<String> createdTokenHashes = new ArrayList<>();
@@ -154,6 +162,67 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
                 unknownIdentifier.getResponse().getContentAsString());
     }
 
+    @Test
+    void shouldRejectLoginWithoutDpopProof() throws Exception {
+        User user = seedUser("66677788899", "login.noproof@example.com");
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("identifier", user.getDocument(), "password", PASSWORD))))
+                .andReturn();
+
+        assertEquals(401, login.getResponse().getStatus());
+        assertEquals("{\"error\":\"Invalid DPoP proof\"}", login.getResponse().getContentAsString());
+        assertEquals(0, countRows("devices", user));
+    }
+
+    @Test
+    void shouldRejectReplayedDpopProof() throws Exception {
+        User user = seedUser("77788899900", "login.replay@example.com");
+        String proof = device.proof("POST", "http://localhost/api/auth/login", null);
+
+        MvcResult first = login(user.getDocument(), PASSWORD, proof);
+        MvcResult replay = login(user.getDocument(), PASSWORD, proof);
+
+        assertEquals(200, first.getResponse().getStatus());
+        assertEquals(401, replay.getResponse().getStatus());
+        assertEquals("{\"error\":\"Invalid DPoP proof\"}", replay.getResponse().getContentAsString());
+    }
+
+    @Test
+    void shouldBindIssuedTokenToDeviceOfProof() throws Exception {
+        User user = seedUser("88899900011", "login.bind@example.com");
+
+        MvcResult login = login(user.getDocument(), PASSWORD);
+
+        String token = objectMapper.readTree(login.getResponse().getContentAsString()).get("token").asText();
+        String boundJkt = jdbcTemplate.queryForObject(
+                "SELECT d.jkt FROM access_tokens t JOIN devices d ON d.id = t.device_id WHERE t.token_hash = ?",
+                String.class,
+                hashToken(token));
+        assertEquals(device.jkt(), boundJkt);
+    }
+
+    @Test
+    void shouldReuseDeviceForSameKeyAndCreateAnotherForNewKey() throws Exception {
+        User user = seedUser("99900011122", "login.devices@example.com");
+
+        login(user.getDocument(), PASSWORD);
+        login(user.getDocument(), PASSWORD);
+        assertEquals(1, countRows("devices", user));
+        assertEquals(2, countRows("access_tokens", user));
+
+        DpopTestSupport otherDevice = new DpopTestSupport();
+        login(user.getDocument(), PASSWORD, otherDevice.proof("POST", "http://localhost/api/auth/login", null));
+        assertEquals(2, countRows("devices", user));
+    }
+
+    private int countRows(String table, User user) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class, user.getId());
+    }
+
     private User seedUser(String document, String email) {
         User user = userRepository.saveAndFlush(
                 new User(document, "Usuário de Teste", PASSWORD_HASH, email, null));
@@ -162,7 +231,12 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     }
 
     private MvcResult login(String identifier, String password) throws Exception {
+        return login(identifier, password, device.proof("POST", "http://localhost/api/auth/login", null));
+    }
+
+    private MvcResult login(String identifier, String password, String proof) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .header(DpopProofService.DPOP_HEADER, proof)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(
                                 Map.of("identifier", identifier, "password", password))))

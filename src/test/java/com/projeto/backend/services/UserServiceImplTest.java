@@ -7,6 +7,7 @@ import com.projeto.backend.dto.UserResponse;
 import com.projeto.backend.exception.DuplicateUserException;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DeviceBinding;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.util.Optional;
@@ -33,6 +34,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
+
+    private static final DeviceBinding DEVICE = new DeviceBinding("a".repeat(43), "JUnit");
 
     @Mock
     private UserRepository userRepository;
@@ -77,10 +80,10 @@ class UserServiceImplTest {
             ReflectionTestUtils.setField(u, "id", generatedUserId);
             return u;
         });
-        when(accessTokenService.issueToken(generatedUserId))
+        when(accessTokenService.issueToken(generatedUserId, DEVICE))
                 .thenReturn(new AccessTokenIssueResponse("session-token-xyz", tokenCreatedAt));
 
-        UserRegistrationResponse response = userService.register(request);
+        UserRegistrationResponse response = userService.register(request, DEVICE);
 
         assertEquals(generatedUserId, response.userId());
         assertEquals("session-token-xyz", response.token());
@@ -108,9 +111,9 @@ class UserServiceImplTest {
         when(userRepository.findByDocument("12345678901"))
                 .thenReturn(Optional.of(new User("12345678901", "Outro", "hash", "outro@example.com", null)));
 
-        assertThrows(DuplicateUserException.class, () -> userService.register(request));
+        assertThrows(DuplicateUserException.class, () -> userService.register(request, DEVICE));
         verify(userRepository, never()).saveAndFlush(any());
-        verify(accessTokenService, never()).issueToken(any());
+        verify(accessTokenService, never()).issueToken(any(), any());
     }
 
     @Test
@@ -126,9 +129,9 @@ class UserServiceImplTest {
         when(userRepository.findByEmail("maria@example.com"))
                 .thenReturn(Optional.of(new User("98765432100", "Outro", "hash", "maria@example.com", null)));
 
-        assertThrows(DuplicateUserException.class, () -> userService.register(request));
+        assertThrows(DuplicateUserException.class, () -> userService.register(request, DEVICE));
         verify(userRepository, never()).saveAndFlush(any());
-        verify(accessTokenService, never()).issueToken(any());
+        verify(accessTokenService, never()).issueToken(any(), any());
     }
 
     @Test
@@ -146,7 +149,7 @@ class UserServiceImplTest {
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("unique constraint"));
 
-        assertThrows(DuplicateUserException.class, () -> userService.register(request));
+        assertThrows(DuplicateUserException.class, () -> userService.register(request, DEVICE));
     }
 
     @Test

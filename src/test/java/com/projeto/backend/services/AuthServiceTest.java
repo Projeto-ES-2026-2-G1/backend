@@ -8,6 +8,7 @@ import com.projeto.backend.dto.AccessTokenIssueResponse;
 import com.projeto.backend.exception.InvalidCredentialsException;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DeviceBinding;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +36,7 @@ class AuthServiceTest {
     private static final String DOCUMENT = "12345678901";
     private static final String EMAIL = "maria@example.com";
     private static final String PASSWORD = "senha123";
+    private static final DeviceBinding DEVICE = new DeviceBinding("a".repeat(43), "JUnit");
     private static final String PASSWORD_HASH =
             "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789AB";
     private static final String DUMMY_HASH =
@@ -66,13 +68,13 @@ class AuthServiceTest {
                 new AccessTokenIssueResponse("secret-token", Instant.parse("2026-10-25T12:00:00Z"));
         when(userRepository.findByIdentifier(DOCUMENT)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
-        when(accessTokenService.issueToken(userId)).thenReturn(expected);
+        when(accessTokenService.issueToken(userId, DEVICE)).thenReturn(expected);
 
-        AccessTokenIssueResponse response = service.login(DOCUMENT, PASSWORD);
+        AccessTokenIssueResponse response = service.login(DOCUMENT, PASSWORD, DEVICE);
 
         assertEquals(expected, response);
         verify(userRepository).findByIdentifier(DOCUMENT);
-        verify(accessTokenService).issueToken(userId);
+        verify(accessTokenService).issueToken(userId, DEVICE);
     }
 
     @Test
@@ -84,12 +86,12 @@ class AuthServiceTest {
                 new AccessTokenIssueResponse("secret-token", Instant.parse("2026-10-25T12:00:00Z"));
         when(userRepository.findByIdentifier(EMAIL)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
-        when(accessTokenService.issueToken(userId)).thenReturn(expected);
+        when(accessTokenService.issueToken(userId, DEVICE)).thenReturn(expected);
 
-        AccessTokenIssueResponse response = service.login(EMAIL, PASSWORD);
+        AccessTokenIssueResponse response = service.login(EMAIL, PASSWORD, DEVICE);
 
         assertEquals(expected, response);
-        verify(accessTokenService).issueToken(userId);
+        verify(accessTokenService).issueToken(userId, DEVICE);
     }
 
     @Test
@@ -99,10 +101,10 @@ class AuthServiceTest {
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
 
         InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class,
-                () -> service.login(DOCUMENT, PASSWORD));
+                () -> service.login(DOCUMENT, PASSWORD, DEVICE));
 
         assertEquals("Invalid credentials", exception.getMessage());
-        verify(accessTokenService, never()).issueToken(any());
+        verify(accessTokenService, never()).issueToken(any(), any());
     }
 
     @Test
@@ -110,11 +112,11 @@ class AuthServiceTest {
         when(userRepository.findByIdentifier(DOCUMENT)).thenReturn(Optional.empty());
 
         InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class,
-                () -> service.login(DOCUMENT, PASSWORD));
+                () -> service.login(DOCUMENT, PASSWORD, DEVICE));
 
         assertEquals("Invalid credentials", exception.getMessage());
         verify(passwordEncoder).matches(PASSWORD, DUMMY_HASH);
-        verify(accessTokenService, never()).issueToken(any());
+        verify(accessTokenService, never()).issueToken(any(), any());
     }
 
     @Test
@@ -124,11 +126,11 @@ class AuthServiceTest {
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
 
         String wrongPasswordMessage = assertThrows(InvalidCredentialsException.class,
-                () -> service.login(DOCUMENT, PASSWORD)).getMessage();
+                () -> service.login(DOCUMENT, PASSWORD, DEVICE)).getMessage();
 
         when(userRepository.findByIdentifier(EMAIL)).thenReturn(Optional.empty());
         String unknownIdentifierMessage = assertThrows(InvalidCredentialsException.class,
-                () -> service.login(EMAIL, PASSWORD)).getMessage();
+                () -> service.login(EMAIL, PASSWORD, DEVICE)).getMessage();
 
         assertEquals(wrongPasswordMessage, unknownIdentifierMessage);
     }
@@ -144,7 +146,7 @@ class AuthServiceTest {
         appender.start();
         logger.addAppender(appender);
         try {
-            assertThrows(InvalidCredentialsException.class, () -> service.login(DOCUMENT, PASSWORD));
+            assertThrows(InvalidCredentialsException.class, () -> service.login(DOCUMENT, PASSWORD, DEVICE));
         } finally {
             logger.detachAppender(appender);
         }
@@ -164,10 +166,10 @@ class AuthServiceTest {
         when(user.getId()).thenReturn(userId);
         when(userRepository.findByIdentifier(DOCUMENT)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
-        when(accessTokenService.issueToken(userId))
+        when(accessTokenService.issueToken(userId, DEVICE))
                 .thenReturn(new AccessTokenIssueResponse("secret-token", Instant.now()));
 
-        service.login("  " + DOCUMENT + "  ", PASSWORD);
+        service.login("  " + DOCUMENT + "  ", PASSWORD, DEVICE);
 
         verify(userRepository).findByIdentifier(DOCUMENT);
     }
