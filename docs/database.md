@@ -39,6 +39,27 @@ erDiagram
         TIMESTAMPTZ last_requested_at
     }
     users ||--o{ devices : "possui"
+    income {
+        UUID id PK
+        NUMERIC amount
+        DATE date
+        VARCHAR(100) description
+        VARCHAR(50) category
+        VARCHAR(20) context
+        VARCHAR(20) category_type
+        UUID bank_account_id FK
+    }
+    expense {
+        UUID id PK
+        NUMERIC amount
+        DATE date
+        VARCHAR(100) description
+        VARCHAR(50) category
+        VARCHAR(20) context
+        VARCHAR(20) category_type
+        VARCHAR(20) payment_method
+        UUID bank_account_id FK
+    }
     users ||--o{ access_tokens : "possui"
     devices ||--o{ access_tokens : "emite"
 ```
