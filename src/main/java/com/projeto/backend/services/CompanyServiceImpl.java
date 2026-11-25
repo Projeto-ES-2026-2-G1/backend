@@ -59,9 +59,7 @@ public class CompanyServiceImpl implements CompanyService {
     @Override
     @Transactional
     public CompanyResponse updateCompany(UUID userId, UUID companyId, CompanyCreateRequest request) {
-        Company company = companyRepository.findByIdAndUser_Id(companyId, userId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Company not found for user: " + companyId));
+        Company company = findCompany(userId, companyId);
 
         if (request.cnpj() != null && companyRepository.existsByCnpjAndIdNot(request.cnpj(), companyId)) {
             throw new DuplicateCnpjException(request.cnpj());
@@ -80,6 +78,36 @@ public class CompanyServiceImpl implements CompanyService {
         }
 
         return toResponse(saveCompany(company, request.cnpj()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CompanyResponse> getCompanies(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new EntityNotFoundException("User not found: " + userId);
+        }
+
+        return companyRepository.findAllByUser_Id(userId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CompanyResponse getCompany(UUID userId, UUID companyId) {
+        return toResponse(findCompany(userId, companyId));
+    }
+
+    @Override
+    @Transactional
+    public void deleteCompany(UUID userId, UUID companyId) {
+        companyRepository.delete(findCompany(userId, companyId));
+    }
+
+    private Company findCompany(UUID userId, UUID companyId) {
+        return companyRepository.findByIdAndUser_Id(companyId, userId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Company not found for user: " + companyId));
     }
 
     private void demoteOtherPrimaryCompanies(UUID userId, UUID companyIdToKeep) {
