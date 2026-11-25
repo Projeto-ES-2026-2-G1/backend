@@ -6,6 +6,8 @@ import com.projeto.backend.model.Company;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.CompanyRepository;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DpopTestSupport;
+import com.projeto.backend.services.AccessTokenService;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,7 +42,16 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     private UserRepository users;
 
     @Autowired
+    private AccessTokenService accessTokenService;
+
+    private final DpopTestSupport device = new DpopTestSupport();
+
+    @Autowired
     private CompanyRepository companies;
+
+    private RequestPostProcessor authenticatedAs(User user) {
+        return device.authorization(accessTokenService.issueToken(user.getId(), device.binding()).token());
+    }
 
     private User createUser() {
         String document = String.format(
@@ -72,6 +84,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """.formatted(cnpj);
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated())
@@ -107,6 +120,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated())
@@ -128,13 +142,15 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+    void shouldHidePathOfAnotherUser() throws Exception {
+        User caller = createUser();
         UUID userId = UUID.randomUUID();
         String request = """
                 {
@@ -144,10 +160,11 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/users/{userId}/companies", userId)
+                        .with(authenticatedAs(caller))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").value("User not found: " + userId));
+                .andExpect(jsonPath("$.error").value("Not found"));
     }
 
     @Test
@@ -170,6 +187,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """.formatted(cnpj);
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isConflict())
@@ -198,6 +216,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """.formatted(cnpj);
 
         mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isOk())
@@ -242,6 +261,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                                 "/api/users/{userId}/companies/{companyId}",
                                 user.getId(),
                                 target.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isOk())
@@ -270,6 +290,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isOk())
@@ -309,6 +330,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                                 "/api/users/{userId}/companies/{companyId}",
                                 owner.getId(),
                                 target.getId())
+                        .with(authenticatedAs(owner))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isConflict())
@@ -337,6 +359,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                         "/api/users/{userId}/companies/{companyId}",
                         anotherUser.getId(),
                         company.getId())
+                        .with(authenticatedAs(anotherUser))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isNotFound())
@@ -364,6 +387,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 """;
 
         mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
+                        .with(authenticatedAs(user))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest());

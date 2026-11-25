@@ -25,7 +25,11 @@ class OpenApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.openapi").exists())
                 .andExpect(jsonPath("$.info.title").value("API Backend - Gestão Financeira"))
                 .andExpect(jsonPath("$.paths['/api/access-tokens'].post").doesNotExist())
-                .andExpect(jsonPath("$.paths['/api/access-tokens/redeem'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/access-tokens/redeem']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/auth/me'].get").exists())
+                .andExpect(jsonPath(
+                        "$.paths['/api/auth/login'].post.parameters[?(@.name == 'DPoP' && @.in == 'header')]")
+                        .exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.password.writeOnly")
                         .value(true))

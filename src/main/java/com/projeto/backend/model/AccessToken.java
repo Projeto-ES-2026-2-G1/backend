@@ -27,6 +27,10 @@ public class AccessToken {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "device_id", nullable = false)
+    private Device device;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -36,9 +40,10 @@ public class AccessToken {
     protected AccessToken() {
     }
 
-    public AccessToken(String tokenHash, User user) {
+    public AccessToken(String tokenHash, Device device) {
         this.tokenHash = tokenHash;
-        this.user = user;
+        this.user = device.getUser();
+        this.device = device;
         Instant now = Instant.now();
         this.createdAt = now;
         this.lastRequestedAt = now;
@@ -54,6 +59,10 @@ public class AccessToken {
 
     public User getUser() {
         return user;
+    }
+
+    public Device getDevice() {
+        return device;
     }
 
     public Instant getCreatedAt() {

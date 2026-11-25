@@ -1,8 +1,12 @@
 package com.projeto.backend.repository;
 
 import com.projeto.backend.AbstractIntegrationTest;
+import com.projeto.backend.model.AccessToken;
 import com.projeto.backend.model.Device;
 import com.projeto.backend.model.User;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -28,6 +32,9 @@ class DeviceRepositoryIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private UserRepository users;
+
+    @Autowired
+    private AccessTokenRepository accessTokens;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -74,6 +81,30 @@ class DeviceRepositoryIntegrationTest extends AbstractIntegrationTest {
         Device invalid = new Device(owner, "a".repeat(42), null);
 
         assertThrows(DataIntegrityViolationException.class, () -> devices.saveAndFlush(invalid));
+    }
+
+    @Test
+    void shouldDeleteOnlyDevicesNotSeenSinceCutoffAndTheirTokens() {
+        User owner = createUser("22345678907", "device7@example.com");
+        Instant now = Instant.now();
+        Device inactive = new Device(owner, JKT, null);
+        inactive.markSeen(now.minus(Duration.ofDays(31)));
+        Device active = new Device(owner, "b".repeat(43), null);
+        devices.saveAllAndFlush(List.of(inactive, active));
+        accessTokens.saveAndFlush(new AccessToken("c".repeat(64), inactive));
+        accessTokens.saveAndFlush(new AccessToken("d".repeat(64), active));
+
+        int deleted = devices.deleteLastSeenAtBefore(now.minus(Duration.ofDays(30)));
+
+        assertEquals(1, deleted);
+        assertEquals(1, countRows("devices", owner));
+        assertEquals(1, countRows("access_tokens", owner));
+        assertTrue(devices.findByUser_IdAndJkt(owner.getId(), "b".repeat(43)).isPresent());
+    }
+
+    private int countRows(String table, User user) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class, user.getId());
     }
 
     @Test

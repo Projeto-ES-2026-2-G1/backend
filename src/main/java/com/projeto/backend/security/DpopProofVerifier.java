@@ -39,7 +39,7 @@ public class DpopProofVerifier {
     @Autowired
     public DpopProofVerifier(
             @Value("${dpop.max-age:PT2M}") Duration maxAge,
-            @Value("${dpop.clock-skew:PT1M}") Duration clockSkew) {
+            @Value("${dpop.clock-skew:PT5M}") Duration clockSkew) {
         this(Clock.systemUTC(), maxAge, clockSkew);
     }
 

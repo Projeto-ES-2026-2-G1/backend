@@ -7,6 +7,7 @@ import com.projeto.backend.dto.UserResponse;
 import com.projeto.backend.exception.DuplicateUserException;
 import com.projeto.backend.model.User;
 import com.projeto.backend.repository.UserRepository;
+import com.projeto.backend.security.DeviceBinding;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,7 +36,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserRegistrationResponse register(UserRegistrationRequest request) {
+    public UserRegistrationResponse register(UserRegistrationRequest request, DeviceBinding device) {
         String document = request.document().trim();
         String name = request.name().trim();
         String email = request.email().trim();
@@ -57,7 +58,7 @@ public class UserServiceImpl implements UserService {
             return transactionTemplate.execute(status -> {
                 User savedUser = userRepository.saveAndFlush(
                         new User(document, name, passwordHash, email, phone));
-                AccessTokenIssueResponse issuedToken = accessTokenService.issueToken(savedUser.getId());
+                AccessTokenIssueResponse issuedToken = accessTokenService.issueToken(savedUser.getId(), device);
                 return new UserRegistrationResponse(
                         savedUser.getId(),
                         issuedToken.token(),
@@ -74,13 +75,6 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found: " + userId));
         return toUserResponse(user);
-    }
-
-    @Override
-    @Transactional
-    public UserResponse getUserByToken(String token) {
-        UUID userId = accessTokenService.retrieveUserId(token);
-        return getUserById(userId);
     }
 
     private UserResponse toUserResponse(User user) {

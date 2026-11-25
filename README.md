@@ -27,27 +27,30 @@ docker compose up -d && docker compose ps
 docker run --rm -v "$PWD:/app" -w /app eclipse-temurin:21-jdk ./gradlew bootRun
 ```
 
-Endpoints:
+Endpoints (autenticação por dispositivo em [`docs/dpop.md`](docs/dpop.md)):
+todas as rotas, exceto health, login, registro e Swagger, exigem
+`Authorization: DPoP <token>` e o cabeçalho `DPoP` com a prova do dispositivo.
+Falhas de autenticação retornam `401 {"error":"Unauthorized"}`; rotas com
+`{userId}` de outro usuário retornam `404 {"error":"Not found"}`.
 
 * `GET /api/health` → `{status: UP}`
 * `GET /api/health/db` → `{status, database, latencyMs}` (200 UP, 503 DOWN)
-* `POST /api/auth/login` → recebe `{identifier, password}`, aceita **CPF/CNPJ
-  ou e-mail** e devolve `{token, createdAt}`. É a **única forma pública** de
-  obter um token; a antiga rota `POST /api/access-tokens` foi removida.
-  Credenciais inválidas retornam `401 {"error":"Invalid credentials"}`;
-  payload inválido, `400 {"error":"Request validation failed"}`.
-* `POST /api/access-tokens/redeem` → recebe `{token}` e retorna `{userId}`;
-  tokens inválidos ou expirados retornam 401.
-* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 404 se o usuário não existir; 409 se o CNPJ já estiver cadastrado).
+* `POST /api/auth/login` → recebe `{identifier, password}` e o cabeçalho
+  `DPoP`, aceita **CPF/CNPJ ou e-mail** e devolve `{token, createdAt}`, vinculado
+  à chave da prova. Credenciais inválidas retornam
+  `401 {"error":"Invalid credentials"}`; prova inválida,
+  `401 {"error":"Invalid DPoP proof"}`; payload inválido,
+  `400 {"error":"Request validation failed"}`.
+* `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 409 se o CNPJ já estiver cadastrado).
 * `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário; 409 se o CNPJ já estiver cadastrado em outra empresa).
-* `POST /api/users/{userId}/bank-accounts` → cadastra uma conta bancária (201 Created; 400 para dados inválidos; 404 se o usuário não existir).
-* `GET /api/users/{userId}/bank-accounts` → lista as contas bancárias do usuário (200 OK; 404 se o usuário não existir).
+* `POST /api/users/{userId}/bank-accounts` → cadastra uma conta bancária (201 Created; 400 para dados inválidos).
+* `GET /api/users/{userId}/bank-accounts` → lista as contas bancárias do usuário (200 OK).
 * `GET /api/users/{userId}/bank-accounts/{bankAccountId}` → consulta uma conta bancária do usuário (200 OK; 404 se a conta não existir ou não pertencer ao usuário).
 * `PUT /api/users/{userId}/bank-accounts/{bankAccountId}` → atualiza uma conta bancária do usuário (200 OK; 400 para dados inválidos; 404 se a conta não existir ou não pertencer ao usuário).
 * `DELETE /api/users/{userId}/bank-accounts/{bankAccountId}` → exclui uma conta bancária do usuário (204 No Content; 404 se a conta não existir ou não pertencer ao usuário).
-* `POST /api/auth/register` → recebe `{document, name, password, email, phone}`, cadastra o usuário com senha em hash BCrypt e retorna `201 Created` com `{userId, token, createdAt}` (400 para dados inválidos; 409 se CPF/CNPJ ou e-mail já estiverem cadastrados).
-* `GET /api/auth/users/{userId}` → resgata os dados públicos de um usuário registrado pelo seu ID (`200 OK`; `404 Not Found` se não existir).
-* `POST /api/auth/me` → recebe `{token}` e retorna os dados do usuário associado à sessão ativa (`200 OK`; `401 Unauthorized` se o token for inválido ou expirado).
+* `POST /api/auth/register` → recebe `{document, name, password, email, phone}` e o cabeçalho `DPoP`, cadastra o usuário com senha em hash BCrypt e retorna `201 Created` com `{userId, token, createdAt}`, vinculado à chave da prova (400 para dados inválidos; 401 para prova inválida; 409 se CPF/CNPJ ou e-mail já estiverem cadastrados).
+* `GET /api/auth/users/{userId}` → resgata os dados do usuário autenticado pelo seu ID (`200 OK`).
+* `GET /api/auth/me` → retorna os dados do usuário autenticado (`200 OK`).
 * `GET /api/users/{userId}/categories?context={PERSONAL|COMPANY}` → lista as categorias disponíveis (padrão do sistema + personalizadas do usuário) para o contexto financeiro informado (`200 OK`).
 * `POST /api/users/{userId}/categories` → cria uma categoria personalizada vinculada ao usuário, recebendo `{name, context}`. Retorna `201 Created` (`400` para dados inválidos; falha se o nome já estiver em uso no mesmo contexto).
 * `PUT /api/users/{userId}/categories/{categoryId}` → atualiza o nome e/ou contexto de uma categoria personalizada (`200 OK`; `404` se tentar editar uma categoria padrão do sistema ou pertencente a outro usuário).
@@ -58,26 +61,28 @@ O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
 armazenados (11 ou 14, sem máscara) e o e-mail é comparado exatamente, com
 maiúsculas/minúsculas. Normalização de e-mail e dígito verificador ficam para #11.
 
-Sem endpoint de cadastro (#11), semeie um usuário para testar (senha `senha123`):
+Para testar no terminal, `scripts/dpop-proof.mjs` (Node 18+, sem dependências)
+gera a prova; a chave do "dispositivo" fica em `.dpop-key.json` (ignorado pelo Git):
 
 ```bash
-docker compose exec -T db psql -U projeto_es -d projeto_es <<'SQL'
-INSERT INTO users (document, name, password, email)
-VALUES ('12345678901', 'Usuário Local',
-        '$2a$10$8K8YViqza84d7zLBdnN2y.G2nJkZ4qcL03YWVwpzmkdhzfUemXsUa',
-        'local@example.com');
-SQL
-```
+API=http://localhost:8080
 
-```bash
-curl -s -X POST localhost:8080/api/auth/login \
+curl -s -X POST $API/api/auth/register \
+  -H "DPoP: $(node scripts/dpop-proof.mjs POST $API/api/auth/register)" \
   -H 'Content-Type: application/json' \
-  -d '{"identifier":"12345678901","password":"senha123"}'
+  -d '{"document":"12345678901","name":"Usuário Local","password":"senha123","email":"local@example.com"}'
+
+TOKEN=$(curl -s -X POST $API/api/auth/login \
+  -H "DPoP: $(node scripts/dpop-proof.mjs POST $API/api/auth/login)" \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"12345678901","password":"senha123"}' | jq -r .token)
+
+curl -s $API/api/auth/me \
+  -H "Authorization: DPoP $TOKEN" \
+  -H "DPoP: $(node scripts/dpop-proof.mjs GET $API/api/auth/me "$TOKEN")"
 ```
 
-Use o `token` retornado em `POST /api/access-tokens/redeem` como `{"token":"..."}`.
-
-Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, ver `.env.example`):
+Variáveis (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD` e `CORS_ALLOWED_ORIGINS`, ver `.env.example`; as de DPoP em [`docs/dpop.md`](docs/dpop.md#configuração)):
 
 ```bash
 docker compose down -v   # apaga container + dados locais
