@@ -1,7 +1,9 @@
 package com.projeto.backend.services;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -46,15 +48,22 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     @Transactional
     public BankAccountResponse updateBankAccount(UUID userId, UUID bankAccountId, BankAccountCreateRequest request) {
-        BankAccount bankAccount = bankAccountRepository.findByIdAndUser_Id(bankAccountId, userId)
+        BankAccount bankAccount = bankAccountRepository
+                .findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId)
+                .stream()
+                .findFirst()
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Bank account not found for user: " + bankAccountId));
 
         bankAccount.setName(request.name());
         bankAccount.setFinancialInstitution(request.financialInstitution());
         if (!Objects.equals(bankAccount.getInitialBalance(), request.initialBalance())) {
+            BigDecimal previousBalance = BigDecimal.valueOf(
+                    Objects.requireNonNullElse(bankAccount.getInitialBalance(), 0.0));
+            BigDecimal difference = BigDecimal.valueOf(request.initialBalance()).subtract(previousBalance);
             bankAccount.setInitialBalance(request.initialBalance());
-            bankAccount.setCurrentBalance(request.initialBalance());
+            bankAccount.setCurrentBalance(
+                    BigDecimal.valueOf(bankAccount.getCurrentBalance()).add(difference).doubleValue());
         }
         bankAccount.setContext(request.context());
 

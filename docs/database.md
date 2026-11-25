@@ -17,6 +17,27 @@ erDiagram
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
+    income {
+        UUID id PK
+        NUMERIC amount
+        DATE date
+        VARCHAR(100) description
+        VARCHAR(50) category
+        VARCHAR(20) context
+        VARCHAR(20) category_type
+        UUID bank_account_id FK
+    }
+    expense {
+        UUID id PK
+        NUMERIC amount
+        DATE date
+        VARCHAR(100) description
+        VARCHAR(50) category
+        VARCHAR(20) context
+        VARCHAR(20) category_type
+        VARCHAR(20) payment_method
+        UUID bank_account_id FK
+    }
 ```
 
 Convenção: `document` guarda só dígitos, sem máscara (11 = CPF, 14 = CNPJ);

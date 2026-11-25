@@ -12,13 +12,14 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.JoinColumn;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @MappedSuperclass
 public abstract class FinancialTransaction {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
@@ -44,11 +45,11 @@ public abstract class FinancialTransaction {
     @JoinColumn(name = "bank_account_id", nullable = false)
     private BankAccount bankAccount;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
