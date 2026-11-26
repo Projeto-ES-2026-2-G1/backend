@@ -55,6 +55,7 @@ Falhas de autenticação retornam `401 {"error":"Unauthorized"}`; rotas com
 * `POST /api/users/{userId}/categories` → cria uma categoria personalizada vinculada ao usuário, recebendo `{name, context}`. Retorna `201 Created` (`400` para dados inválidos; falha se o nome já estiver em uso no mesmo contexto).
 * `PUT /api/users/{userId}/categories/{categoryId}` → atualiza o nome e/ou contexto de uma categoria personalizada (`200 OK`; `404` se tentar editar uma categoria padrão do sistema ou pertencente a outro usuário).
 * `DELETE /api/users/{userId}/categories/{categoryId}` → exclui uma categoria personalizada do usuário retornando `204 No Content` (`404` se a categoria não pertencer ao usuário logado).
+* `GET /api/users/{userId}/dashboard` → métricas do dashboard: saldos por contexto, receitas, despesas e resultado do período, retiradas da empresa para uso pessoal, totais por categoria, fluxo de caixa dos últimos 6 meses e últimos lançamentos. Filtros opcionais: `startDate`, `endDate` (padrão: mês atual), `context`, `type`, `category` e `bankAccountId` (`200 OK`; `400` para parâmetro em formato inválido; `404` se a conta não pertencer ao usuário; `422` se `startDate` for depois de `endDate`). Contrato completo em [`docs/dashboard.md`](docs/dashboard.md).
 * Swagger: `http://localhost:8080/swagger-ui.html`
 
 O `identifier` é aparado com `trim`; CPF/CNPJ usam apenas os dígitos
