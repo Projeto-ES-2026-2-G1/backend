@@ -130,8 +130,7 @@ public class FinancialTransactionManager {
     }
 
     private void addToBalance(BankAccount bankAccount, BigDecimal value) {
-        bankAccount.setCurrentBalance(
-                BigDecimal.valueOf(bankAccount.getCurrentBalance()).add(value).doubleValue());
+        bankAccount.setCurrentBalance(bankAccount.getCurrentBalance().add(value));
     }
 
     private EntityNotFoundException bankAccountNotFound(UUID bankAccountId) {

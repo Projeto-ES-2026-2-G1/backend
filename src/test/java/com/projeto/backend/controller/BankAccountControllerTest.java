@@ -16,6 +16,7 @@ import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.model.Context;
 import com.projeto.backend.services.BankAccountService;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -152,7 +153,7 @@ class BankAccountControllerTest {
                 "Main account",
                 "Bank",
                 125.5,
-                125.5,
+                BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,
                 userId);
@@ -225,7 +226,7 @@ class BankAccountControllerTest {
                 "Main account",
                 "Bank",
                 125.5,
-                125.5,
+                BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,
                 userId);

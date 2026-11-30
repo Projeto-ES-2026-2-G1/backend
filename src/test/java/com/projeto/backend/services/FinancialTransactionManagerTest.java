@@ -75,7 +75,7 @@ class FinancialTransactionManagerTest {
                 new BigDecimal("50.25"), DATE, "  Freelance  ", " outros ",
                 CategoryType.STANDARD, Context.PERSONAL, account.getId()));
 
-        assertEquals(150.25, account.getCurrentBalance());
+        assertEquals(new BigDecimal("150.25"), account.getCurrentBalance());
         assertEquals(new BigDecimal("50.25"), income.getAmount());
         assertEquals(DATE, income.getDate());
         assertEquals("Freelance", income.getDescription());
@@ -93,7 +93,7 @@ class FinancialTransactionManagerTest {
         transactionManager.register(
                 userId, new Expense(), expense("130.50", "Lazer", Context.PERSONAL, account));
 
-        assertEquals(-30.5, account.getCurrentBalance());
+        assertEquals(new BigDecimal("-30.50"), account.getCurrentBalance());
     }
 
     @Test
@@ -106,19 +106,19 @@ class FinancialTransactionManagerTest {
         transactionManager.register(
                 userId, expense, expense("300.00", "Moradia", Context.PERSONAL, companyAccount));
 
-        assertEquals(700.0, companyAccount.getCurrentBalance());
+        assertEquals(new BigDecimal("700.00"), companyAccount.getCurrentBalance());
         assertEquals(Context.PERSONAL, expense.getContext());
     }
 
     @Test
     void shouldNotAccumulateFloatingPointErrors() {
-        account.setCurrentBalance(0.1);
+        account.setCurrentBalance(new BigDecimal("0.10"));
         stubAccounts(account);
         stubCategories(Context.PERSONAL, category("Outros", Context.PERSONAL, CategoryType.STANDARD));
 
         transactionManager.register(userId, new Income(), income("0.20", "Outros", account));
 
-        assertEquals(0.3, account.getCurrentBalance());
+        assertEquals(new BigDecimal("0.30"), account.getCurrentBalance());
     }
 
     @Test
@@ -140,7 +140,7 @@ class FinancialTransactionManagerTest {
                 BusinessRuleException.class,
                 () -> transactionManager.register(userId, income, income("10.00", "Vendas", account)));
 
-        assertEquals(100.0, account.getCurrentBalance());
+        assertEquals(new BigDecimal("100.0"), account.getCurrentBalance());
         assertNull(income.getBankAccount());
     }
 
@@ -157,13 +157,13 @@ class FinancialTransactionManagerTest {
     @Test
     void shouldReplacePreviousAmountInTheSameAccount() {
         Expense expense = existingExpense("40.00", account);
-        account.setCurrentBalance(60.0);
+        account.setCurrentBalance(new BigDecimal("60.00"));
         stubAccounts(account);
         stubCategories(Context.PERSONAL, category("Lazer", Context.PERSONAL, CategoryType.STANDARD));
 
         transactionManager.change(userId, expense, expense("25.00", "Lazer", Context.PERSONAL, account));
 
-        assertEquals(75.0, account.getCurrentBalance());
+        assertEquals(new BigDecimal("75.00"), account.getCurrentBalance());
         assertEquals(new BigDecimal("25.00"), expense.getAmount());
     }
 
@@ -171,14 +171,14 @@ class FinancialTransactionManagerTest {
     void shouldMoveAmountBetweenAccounts() {
         BankAccount newAccount = bankAccount(500.0, Context.PERSONAL);
         Income income = existingIncome("40.00", account);
-        account.setCurrentBalance(140.0);
+        account.setCurrentBalance(new BigDecimal("140.00"));
         stubAccounts(account, newAccount);
         stubCategories(Context.PERSONAL, category("Outros", Context.PERSONAL, CategoryType.STANDARD));
 
         transactionManager.change(userId, income, income("60.00", "Outros", newAccount));
 
-        assertEquals(100.0, account.getCurrentBalance());
-        assertEquals(560.0, newAccount.getCurrentBalance());
+        assertEquals(new BigDecimal("100.00"), account.getCurrentBalance());
+        assertEquals(new BigDecimal("560.00"), newAccount.getCurrentBalance());
         assertSame(newAccount, income.getBankAccount());
     }
 
@@ -192,8 +192,8 @@ class FinancialTransactionManagerTest {
                 EntityNotFoundException.class,
                 () -> transactionManager.change(userId, income, income("60.00", "Outros", otherUserAccount)));
 
-        assertEquals(100.0, account.getCurrentBalance());
-        assertEquals(500.0, otherUserAccount.getCurrentBalance());
+        assertEquals(new BigDecimal("100.0"), account.getCurrentBalance());
+        assertEquals(new BigDecimal("500.0"), otherUserAccount.getCurrentBalance());
         assertSame(account, income.getBankAccount());
     }
 
@@ -207,7 +207,7 @@ class FinancialTransactionManagerTest {
                 BusinessRuleException.class,
                 () -> transactionManager.change(userId, income, income("60.00", "Outros", account)));
 
-        assertEquals(100.0, account.getCurrentBalance());
+        assertEquals(new BigDecimal("100.0"), account.getCurrentBalance());
         assertEquals(new BigDecimal("40.00"), income.getAmount());
     }
 
@@ -217,7 +217,7 @@ class FinancialTransactionManagerTest {
 
         transactionManager.revert(userId, existingIncome("40.00", account));
 
-        assertEquals(60.0, account.getCurrentBalance());
+        assertEquals(new BigDecimal("60.00"), account.getCurrentBalance());
     }
 
     @Test
@@ -226,7 +226,7 @@ class FinancialTransactionManagerTest {
 
         transactionManager.revert(userId, existingExpense("40.00", account));
 
-        assertEquals(140.0, account.getCurrentBalance());
+        assertEquals(new BigDecimal("140.00"), account.getCurrentBalance());
     }
 
     @Test

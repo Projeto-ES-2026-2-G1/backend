@@ -62,8 +62,7 @@ public class BankAccountServiceImpl implements BankAccountService {
                     Objects.requireNonNullElse(bankAccount.getInitialBalance(), 0.0));
             BigDecimal difference = BigDecimal.valueOf(request.initialBalance()).subtract(previousBalance);
             bankAccount.setInitialBalance(request.initialBalance());
-            bankAccount.setCurrentBalance(
-                    BigDecimal.valueOf(bankAccount.getCurrentBalance()).add(difference).doubleValue());
+                bankAccount.setCurrentBalance(bankAccount.getCurrentBalance().add(difference));
         }
         bankAccount.setContext(request.context());
 

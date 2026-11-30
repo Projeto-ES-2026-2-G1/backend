@@ -15,6 +15,7 @@ import com.projeto.backend.model.User;
 import com.projeto.backend.repository.BankAccountRepository;
 import com.projeto.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -57,7 +58,7 @@ class BankAccountServiceImplTest {
         assertEquals(request.name(), response.name());
         assertEquals(request.financialInstitution(), response.financialInstitution());
         assertEquals(request.initialBalance(), response.initialBalance());
-        assertEquals(request.initialBalance(), response.currentBalance());
+        assertEquals(BigDecimal.valueOf(request.initialBalance()), response.currentBalance());
         assertEquals(request.context(), response.context());
         assertEquals(userId, response.userId());
         assertNotNull(response.initialBalanceUpdatedAt());
@@ -84,7 +85,7 @@ class BankAccountServiceImplTest {
         when(bankAccountRepository.save(bankAccount)).thenReturn(bankAccount);
         when(bankAccount.getUser()).thenReturn(user);
         when(bankAccount.getInitialBalance()).thenReturn(50.0);
-        when(bankAccount.getCurrentBalance()).thenReturn(50.0);
+        when(bankAccount.getCurrentBalance()).thenReturn(BigDecimal.valueOf(50.0));
         when(user.getId()).thenReturn(userId);
 
         BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request);
@@ -93,7 +94,7 @@ class BankAccountServiceImplTest {
         verify(bankAccount).setName(request.name());
         verify(bankAccount).setFinancialInstitution(request.financialInstitution());
         verify(bankAccount).setInitialBalance(request.initialBalance());
-        verify(bankAccount).setCurrentBalance(request.initialBalance());
+        verify(bankAccount).setCurrentBalance(BigDecimal.valueOf(request.initialBalance()));
         verify(bankAccount).setContext(request.context());
         assertEquals(userId, response.userId());
     }
@@ -103,7 +104,7 @@ class BankAccountServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
         BankAccount account = new BankAccount("Account", "Bank", 50.0, Context.PERSONAL, user);
-        account.setCurrentBalance(30.0);
+        account.setCurrentBalance(BigDecimal.valueOf(30.0));
         when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
                 .thenReturn(List.of(account));
         when(bankAccountRepository.save(account)).thenReturn(account);
@@ -111,7 +112,7 @@ class BankAccountServiceImplTest {
         BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request());
 
         assertEquals(100.0, response.initialBalance());
-        assertEquals(80.0, response.currentBalance());
+        assertEquals(BigDecimal.valueOf(80.0), response.currentBalance());
     }
 
     @Test
@@ -119,14 +120,14 @@ class BankAccountServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID bankAccountId = UUID.randomUUID();
         BankAccount account = new BankAccount("Account", "Bank", null, Context.PERSONAL, user);
-        account.setCurrentBalance(30.0);
+        account.setCurrentBalance(BigDecimal.valueOf(30.0));
         when(bankAccountRepository.findWithLockByIdInAndUser_IdOrderById(Set.of(bankAccountId), userId))
                 .thenReturn(List.of(account));
         when(bankAccountRepository.save(account)).thenReturn(account);
 
         BankAccountResponse response = bankAccountService.updateBankAccount(userId, bankAccountId, request());
 
-        assertEquals(130.0, response.currentBalance());
+        assertEquals(BigDecimal.valueOf(130.0), response.currentBalance());
     }
 
     @Test

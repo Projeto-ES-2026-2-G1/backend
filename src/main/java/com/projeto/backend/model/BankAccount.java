@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -40,7 +41,7 @@ public class BankAccount {
 
     @NotNull 
     @Column(name = "current_balance", nullable = false)
-    private Double currentBalance;
+    private BigDecimal currentBalance;
 
     @NotNull
     @Column (name = "initial_balance_updated_at", nullable = false)
@@ -69,7 +70,7 @@ public class BankAccount {
         this.financialInstitution = financialInstitution;
         this.initialBalance = initialBalance;
         this.initialBalanceUpdatedAt = Instant.now();
-        this.currentBalance = initialBalance;
+        this.currentBalance = initialBalance == null ? null : BigDecimal.valueOf(initialBalance);
         this.context = context;
         this.user = user;
     }
@@ -103,11 +104,11 @@ public class BankAccount {
         this.initialBalanceUpdatedAt = Instant.now();
     }
 
-    public Double getCurrentBalance() {
+    public BigDecimal getCurrentBalance() {
         return currentBalance;
     }
 
-    public void setCurrentBalance(Double currentBalance) {
+    public void setCurrentBalance(BigDecimal currentBalance) {
         this.currentBalance = currentBalance;
     }
 

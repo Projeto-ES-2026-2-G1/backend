@@ -10,6 +10,7 @@ import com.projeto.backend.repository.BankAccountRepository;
 import com.projeto.backend.repository.UserRepository;
 import com.projeto.backend.security.DpopTestSupport;
 import com.projeto.backend.services.AccessTokenService;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -98,7 +99,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
 
         BankAccount saved = bankAccounts.findByIdAndUser_Id(bankAccountId, user.getId()).orElseThrow();
         assertEquals(125.5, saved.getInitialBalance());
-        assertEquals(125.5, saved.getCurrentBalance());
+        assertEquals(BigDecimal.valueOf(125.5), saved.getCurrentBalance());
         assertEquals(Context.PERSONAL, saved.getContext());
 
         mockMvc.perform(get(baseUrl).with(authenticatedAs(user)))
@@ -134,7 +135,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         BankAccount updated = bankAccounts.findByIdAndUser_Id(bankAccountId, user.getId()).orElseThrow();
         assertEquals("Updated account", updated.getName());
         assertEquals(200.0, updated.getInitialBalance());
-        assertEquals(200.0, updated.getCurrentBalance());
+        assertEquals(BigDecimal.valueOf(200.0), updated.getCurrentBalance());
         assertEquals(Context.COMPANY, updated.getContext());
 
         mockMvc.perform(delete(baseUrl + "/" + bankAccountId).with(authenticatedAs(user)))
@@ -199,7 +200,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         BankAccount unchanged = bankAccounts.findById(account.getId()).orElseThrow();
         assertEquals("Owner's account", unchanged.getName());
         assertEquals(75.0, unchanged.getInitialBalance());
-        assertEquals(75.0, unchanged.getCurrentBalance());
+        assertEquals(BigDecimal.valueOf(75.0), unchanged.getCurrentBalance());
         assertEquals(Context.PERSONAL, unchanged.getContext());
         assertTrue(bankAccounts.existsById(account.getId()));
     }
