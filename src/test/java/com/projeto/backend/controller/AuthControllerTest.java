@@ -218,7 +218,7 @@ class AuthControllerTest {
                         .contentType("application/json")
                         .content("{\"identifier\":\" \",\"password\":\"senha123\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("identifier: must not be blank"));
 
         verifyNoInteractions(authService);
     }
@@ -229,7 +229,7 @@ class AuthControllerTest {
                         .contentType("application/json")
                         .content("{\"identifier\":\"12345678901\",\"password\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("password: must not be blank"));
 
         verifyNoInteractions(authService);
     }
@@ -251,7 +251,9 @@ class AuthControllerTest {
                         .contentType("application/json")
                         .content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("identifier"),
+                        org.hamcrest.Matchers.containsString("password"))));
 
         verifyNoInteractions(authService);
     }

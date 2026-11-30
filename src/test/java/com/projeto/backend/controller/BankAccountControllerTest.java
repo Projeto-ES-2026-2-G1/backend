@@ -80,7 +80,7 @@ class BankAccountControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("name: must not be blank"));
 
         verifyNoInteractions(bankAccountService);
     }
@@ -192,7 +192,7 @@ class BankAccountControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("context: must not be null"));
 
         verifyNoInteractions(bankAccountService);
     }
