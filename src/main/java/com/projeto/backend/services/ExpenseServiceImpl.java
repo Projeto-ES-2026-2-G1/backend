@@ -47,14 +47,14 @@ public class ExpenseServiceImpl implements ExpenseService {
     @Transactional(readOnly = true)
     public List<ExpenseResponse> getExpenses(UUID userId) {
         transactionManager.requireUser(userId);
-        return toResponses(expenseRepository.findByBankAccount_User_Id(userId));
+        return toResponses(expenseRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ExpenseResponse> getExpensesByContext(UUID userId, Context context) {
         transactionManager.requireUser(userId);
-        return toResponses(expenseRepository.findByBankAccount_User_IdAndContext(userId, context));
+        return toResponses(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, context));
     }
 
     @Override
@@ -62,7 +62,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     public List<ExpenseResponse> getExpensesByPeriod(
             UUID userId, UUID bankAccountId, LocalDate startDate, LocalDate endDate) {
         transactionManager.requireValidPeriod(userId, bankAccountId, startDate, endDate);
-        return toResponses(expenseRepository.findByBankAccount_IdAndDateBetween(bankAccountId, startDate, endDate));
+        return toResponses(expenseRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
+            bankAccountId, startDate, endDate));
     }
 
     @Override
@@ -91,7 +92,6 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     private List<ExpenseResponse> toResponses(List<Expense> expenses) {
         return expenses.stream()
-                .sorted(FinancialTransactionManager.MOST_RECENT_FIRST)
                 .map(this::toResponse)
                 .toList();
     }

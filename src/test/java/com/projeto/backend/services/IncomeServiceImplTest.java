@@ -119,8 +119,8 @@ class IncomeServiceImplTest {
 
     @Test
     void shouldListIncomesFromMostRecentToOldest() {
-        when(incomeRepository.findByBankAccount_User_Id(userId)).thenReturn(List.of(
-                income(ID, DATE), income(SECOND_ID, DATE.plusDays(1)), income(THIRD_ID, DATE)));
+        when(incomeRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(userId)).thenReturn(List.of(
+            income(SECOND_ID, DATE.plusDays(1)), income(THIRD_ID, DATE), income(ID, DATE)));
 
         List<IncomeResponse> responses = incomeService.getIncomes(userId);
 
@@ -130,7 +130,7 @@ class IncomeServiceImplTest {
 
     @Test
     void shouldListIncomesByContext() {
-        when(incomeRepository.findByBankAccount_User_IdAndContext(userId, Context.PERSONAL))
+        when(incomeRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.PERSONAL))
                 .thenReturn(List.of(income(ID, DATE)));
 
         List<IncomeResponse> responses = incomeService.getIncomesByContext(userId, Context.PERSONAL);
@@ -154,7 +154,7 @@ class IncomeServiceImplTest {
     @Test
     void shouldListIncomesByPeriod() {
         LocalDate endDate = DATE.plusDays(10);
-        when(incomeRepository.findByBankAccount_IdAndDateBetween(account.getId(), DATE, endDate))
+        when(incomeRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(account.getId(), DATE, endDate))
                 .thenReturn(List.of(income(ID, DATE)));
 
         List<IncomeResponse> responses =

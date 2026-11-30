@@ -121,8 +121,8 @@ class ExpenseServiceImplTest {
 
     @Test
     void shouldListExpensesFromMostRecentToOldest() {
-        when(expenseRepository.findByBankAccount_User_Id(userId)).thenReturn(List.of(
-                expense(ID, DATE), expense(SECOND_ID, DATE.plusDays(1)), expense(THIRD_ID, DATE)));
+        when(expenseRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(userId)).thenReturn(List.of(
+            expense(SECOND_ID, DATE.plusDays(1)), expense(THIRD_ID, DATE), expense(ID, DATE)));
 
         List<ExpenseResponse> responses = expenseService.getExpenses(userId);
 
@@ -132,7 +132,7 @@ class ExpenseServiceImplTest {
 
     @Test
     void shouldListExpensesByContext() {
-        when(expenseRepository.findByBankAccount_User_IdAndContext(userId, Context.PERSONAL))
+        when(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.PERSONAL))
                 .thenReturn(List.of(expense(ID, DATE)));
 
         List<ExpenseResponse> responses = expenseService.getExpensesByContext(userId, Context.PERSONAL);
@@ -156,7 +156,7 @@ class ExpenseServiceImplTest {
     @Test
     void shouldListExpensesByPeriod() {
         LocalDate endDate = DATE.plusDays(10);
-        when(expenseRepository.findByBankAccount_IdAndDateBetween(account.getId(), DATE, endDate))
+        when(expenseRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(account.getId(), DATE, endDate))
                 .thenReturn(List.of(expense(ID, DATE)));
 
         List<ExpenseResponse> responses =

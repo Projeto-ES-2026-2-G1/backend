@@ -40,9 +40,13 @@ class ExpenseRepositoryTest extends AbstractIntegrationTest {
     }
 
     private Expense saveExpense() {
+        return saveExpense(LocalDate.of(2026, 1, 15));
+    }
+
+    private Expense saveExpense(LocalDate date) {
         Expense expense = new Expense();
         expense.setAmount(new BigDecimal("150.00"));
-        expense.setDate(LocalDate.of(2026, 1, 15));
+        expense.setDate(date);
         expense.setDescription("Grocery store");
         expense.setCategory("Groceries");
         expense.setCategoryType(CategoryType.STANDARD);
@@ -83,21 +87,41 @@ class ExpenseRepositoryTest extends AbstractIntegrationTest {
 
         UUID userId = bankAccount.getUser().getId();
 
-        assertThat(expenseRepository.findByBankAccount_User_IdAndContext(userId, Context.PERSONAL)).hasSize(1);
-        assertThat(expenseRepository.findByBankAccount_User_IdAndContext(userId, Context.COMPANY)).isEmpty();
-        assertThat(expenseRepository.findByBankAccount_User_IdAndContext(UUID.randomUUID(), Context.PERSONAL)).isEmpty();
+        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.PERSONAL)).hasSize(1);
+        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.COMPANY)).isEmpty();
+        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
+            UUID.randomUUID(), Context.PERSONAL)).isEmpty();
     }
 
     @Test
     void findsExpensesByDateRange() {
         saveExpense();
 
-        List<Expense> expenses = expenseRepository.findByBankAccount_IdAndDateBetween(
+        List<Expense> expenses = expenseRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
                 bankAccount.getId(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
 
         assertThat(expenses).hasSize(1);
         assertThat(expenses.get(0).getDate()).isEqualTo(LocalDate.of(2026, 1, 15));
-        assertThat(expenseRepository.findByBankAccount_IdAndDateBetween(
+        assertThat(expenseRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
                 UUID.randomUUID(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))).isEmpty();
+    }
+
+    @Test
+    void returnsExpensesByUserContextAndPeriodInDescendingDateOrder() {
+        Expense oldest = saveExpense(LocalDate.of(2026, 1, 10));
+        Expense newest = saveExpense(LocalDate.of(2026, 1, 12));
+        Expense middle = saveExpense(LocalDate.of(2026, 1, 11));
+        UUID userId = bankAccount.getUser().getId();
+
+        assertOrdered(expenseRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(userId), newest, middle, oldest);
+        assertOrdered(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
+                userId, Context.PERSONAL), newest, middle, oldest);
+        assertOrdered(expenseRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
+                bankAccount.getId(), LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 12)), newest, middle, oldest);
+    }
+
+    private void assertOrdered(List<Expense> expenses, Expense... expected) {
+        assertThat(expenses).extracting(Expense::getId)
+                .containsExactlyElementsOf(java.util.Arrays.stream(expected).map(Expense::getId).toList());
     }
 }

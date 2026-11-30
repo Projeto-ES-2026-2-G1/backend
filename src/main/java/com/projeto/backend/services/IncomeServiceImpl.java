@@ -45,14 +45,14 @@ public class IncomeServiceImpl implements IncomeService {
     @Transactional(readOnly = true)
     public List<IncomeResponse> getIncomes(UUID userId) {
         transactionManager.requireUser(userId);
-        return toResponses(incomeRepository.findByBankAccount_User_Id(userId));
+        return toResponses(incomeRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(userId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<IncomeResponse> getIncomesByContext(UUID userId, Context context) {
         transactionManager.requireUser(userId);
-        return toResponses(incomeRepository.findByBankAccount_User_IdAndContext(userId, context));
+        return toResponses(incomeRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, context));
     }
 
     @Override
@@ -60,7 +60,8 @@ public class IncomeServiceImpl implements IncomeService {
     public List<IncomeResponse> getIncomesByPeriod(
             UUID userId, UUID bankAccountId, LocalDate startDate, LocalDate endDate) {
         transactionManager.requireValidPeriod(userId, bankAccountId, startDate, endDate);
-        return toResponses(incomeRepository.findByBankAccount_IdAndDateBetween(bankAccountId, startDate, endDate));
+        return toResponses(incomeRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
+            bankAccountId, startDate, endDate));
     }
 
     @Override
@@ -89,7 +90,6 @@ public class IncomeServiceImpl implements IncomeService {
 
     private List<IncomeResponse> toResponses(List<Income> incomes) {
         return incomes.stream()
-                .sorted(FinancialTransactionManager.MOST_RECENT_FIRST)
                 .map(this::toResponse)
                 .toList();
     }

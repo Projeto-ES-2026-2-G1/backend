@@ -14,11 +14,12 @@ public interface IncomeRepository extends JpaRepository<Income, UUID> {
 
     List<Income> findByBankAccountId(UUID bankAccountId);
 
-    List<Income> findByBankAccount_User_Id(UUID userId);
+        List<Income> findByBankAccount_User_IdOrderByDateDescIdDesc(UUID userId);
 
-    List<Income> findByBankAccount_User_IdAndContext(UUID userId, Context context);
+        List<Income> findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(UUID userId, Context context);
 
-    List<Income> findByBankAccount_IdAndDateBetween(UUID bankAccountId, LocalDate startDate, LocalDate endDate);
+        List<Income> findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
+            UUID bankAccountId, LocalDate startDate, LocalDate endDate);
 
     Optional<Income> findByIdAndBankAccount_User_Id(UUID id, UUID userId);
 

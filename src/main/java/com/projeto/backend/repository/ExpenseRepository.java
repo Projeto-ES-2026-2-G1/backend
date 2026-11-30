@@ -14,11 +14,12 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
 
     List<Expense> findByBankAccountId(UUID bankAccountId);
 
-    List<Expense> findByBankAccount_User_Id(UUID userId);
+        List<Expense> findByBankAccount_User_IdOrderByDateDescIdDesc(UUID userId);
 
-    List<Expense> findByBankAccount_User_IdAndContext(UUID userId, Context context);
+        List<Expense> findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(UUID userId, Context context);
 
-    List<Expense> findByBankAccount_IdAndDateBetween(UUID bankAccountId, LocalDate startDate, LocalDate endDate);
+        List<Expense> findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(
+            UUID bankAccountId, LocalDate startDate, LocalDate endDate);
 
     Optional<Expense> findByIdAndBankAccount_User_Id(UUID id, UUID userId);
 
