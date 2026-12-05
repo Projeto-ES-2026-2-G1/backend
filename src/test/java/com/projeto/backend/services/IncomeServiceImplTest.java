@@ -60,7 +60,7 @@ class IncomeServiceImplTest {
     void setUp() {
         userId = UUID.randomUUID();
         User user = new User("12345678901", "Maria Silva", "hash", "maria@example.com", null);
-        account = new BankAccount("Account", "Bank", 100.0, Context.PERSONAL, user);
+        account = new BankAccount("Account", "Bank", BigDecimal.valueOf(100.0), Context.PERSONAL, user);
         ReflectionTestUtils.setField(account, "id", UUID.randomUUID());
     }
 

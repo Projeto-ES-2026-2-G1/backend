@@ -62,7 +62,7 @@ class FinancialTransactionManagerTest {
     void setUp() {
         userId = UUID.randomUUID();
         user = new User("12345678901", "Maria Silva", "hash", "maria@example.com", null);
-        account = bankAccount(100.0, Context.PERSONAL);
+        account = bankAccount(BigDecimal.valueOf(100.0), Context.PERSONAL);
     }
 
     @Test
@@ -98,7 +98,7 @@ class FinancialTransactionManagerTest {
 
     @Test
     void shouldAllowPersonalExpenseFromCompanyAccount() {
-        BankAccount companyAccount = bankAccount(1000.0, Context.COMPANY);
+        BankAccount companyAccount = bankAccount(BigDecimal.valueOf(1000.0), Context.COMPANY);
         stubAccounts(companyAccount);
         stubCategories(Context.PERSONAL, category("Moradia", Context.PERSONAL, CategoryType.STANDARD));
         Expense expense = new Expense();
@@ -169,7 +169,7 @@ class FinancialTransactionManagerTest {
 
     @Test
     void shouldMoveAmountBetweenAccounts() {
-        BankAccount newAccount = bankAccount(500.0, Context.PERSONAL);
+        BankAccount newAccount = bankAccount(BigDecimal.valueOf(500.0), Context.PERSONAL);
         Income income = existingIncome("40.00", account);
         account.setCurrentBalance(new BigDecimal("140.00"));
         stubAccounts(account, newAccount);
@@ -184,7 +184,7 @@ class FinancialTransactionManagerTest {
 
     @Test
     void shouldKeepTransactionUnchangedWhenNewAccountDoesNotBelongToUser() {
-        BankAccount otherUserAccount = bankAccount(500.0, Context.PERSONAL);
+        BankAccount otherUserAccount = bankAccount(BigDecimal.valueOf(500.0), Context.PERSONAL);
         Income income = existingIncome("40.00", account);
         stubAccounts(Set.of(account.getId(), otherUserAccount.getId()), account);
 
@@ -278,7 +278,7 @@ class FinancialTransactionManagerTest {
         when(categoryRepository.findAvailableCategories(context, userId)).thenReturn(List.of(categories));
     }
 
-    private BankAccount bankAccount(Double balance, Context context) {
+    private BankAccount bankAccount(BigDecimal balance, Context context) {
         BankAccount bankAccount = new BankAccount("Account", "Bank", balance, context, user);
         ReflectionTestUtils.setField(bankAccount, "id", UUID.randomUUID());
         return bankAccount;

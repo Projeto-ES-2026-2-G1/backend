@@ -69,8 +69,8 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
     @BeforeEach
     void setUp() {
         user = createUser();
-        personalAccount = createAccount(user, 100.0, Context.PERSONAL);
-        companyAccount = createAccount(user, 1000.0, Context.COMPANY);
+        personalAccount = createAccount(user, BigDecimal.valueOf(100.0), Context.PERSONAL);
+        companyAccount = createAccount(user, BigDecimal.valueOf(1000.0), Context.COMPANY);
     }
 
     @Test
@@ -135,13 +135,13 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
         assertEquals("Freelance", incomeService.createIncome(user.getId(), request).category());
 
         User otherUser = createUser();
-        BankAccount otherAccount = createAccount(otherUser, 0.0, Context.PERSONAL);
+        BankAccount otherAccount = createAccount(otherUser, BigDecimal.ZERO, Context.PERSONAL);
         assertThrows(
                 BusinessRuleException.class,
                 () -> incomeService.createIncome(
                         otherUser.getId(),
                         income("10.00", "Freelance", CategoryType.CUSTOM, otherAccount)));
-        assertEquals(new BigDecimal("0.0"), balanceOf(otherAccount));
+        assertEquals(BigDecimal.ZERO, balanceOf(otherAccount));
     }
 
     @Test
@@ -223,7 +223,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
         bankAccountService.updateBankAccount(
                 user.getId(),
                 personalAccount.getId(),
-                new BankAccountCreateRequest("Account", "Bank", 500.0, Context.PERSONAL));
+                new BankAccountCreateRequest("Account", "Bank", BigDecimal.valueOf(500.0), Context.PERSONAL));
 
         assertEquals(new BigDecimal("470.00"), balanceOf(personalAccount));
     }
@@ -270,7 +270,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 document, "Maria Silva", "hash", UUID.randomUUID() + "@example.com", null));
     }
 
-    private BankAccount createAccount(User owner, Double balance, Context context) {
+    private BankAccount createAccount(User owner, BigDecimal balance, Context context) {
         return bankAccounts.saveAndFlush(new BankAccount("Account", "Bank", balance, context, owner));
     }
 

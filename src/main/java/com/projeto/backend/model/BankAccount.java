@@ -36,8 +36,8 @@ public class BankAccount {
     @Column(length = 120)
     private String financialInstitution;
 
-    @Column()
-    private Double initialBalance;
+    @Column(name = "initial_balance")
+    private BigDecimal initialBalance;
 
     @NotNull 
     @Column(name = "current_balance", nullable = false)
@@ -63,14 +63,14 @@ public class BankAccount {
     public BankAccount(
             String name,
             String financialInstitution,
-            Double initialBalance,
+            BigDecimal initialBalance,
             Context context,
             User user) {
         this.name = name;
         this.financialInstitution = financialInstitution;
         this.initialBalance = initialBalance;
         this.initialBalanceUpdatedAt = Instant.now();
-        this.currentBalance = initialBalance == null ? null : BigDecimal.valueOf(initialBalance);
+        this.currentBalance = initialBalance;
         this.context = context;
         this.user = user;
     }
@@ -95,11 +95,11 @@ public class BankAccount {
         this.financialInstitution = financialInstitution;
     }
 
-    public Double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(Double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
         this.initialBalanceUpdatedAt = Instant.now();
     }

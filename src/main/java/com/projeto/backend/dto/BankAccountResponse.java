@@ -9,7 +9,7 @@ public record BankAccountResponse(
     UUID id,
     String name,
     String financialInstitution,
-    Double initialBalance,
+    BigDecimal initialBalance,
     BigDecimal currentBalance,
     Instant initialBalanceUpdatedAt,
     Context context,

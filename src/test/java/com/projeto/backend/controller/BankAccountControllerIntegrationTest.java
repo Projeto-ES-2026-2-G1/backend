@@ -98,7 +98,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         UUID bankAccountId = UUID.fromString(objectMapper.readTree(response).get("id").asText());
 
         BankAccount saved = bankAccounts.findByIdAndUser_Id(bankAccountId, user.getId()).orElseThrow();
-        assertEquals(125.5, saved.getInitialBalance());
+        assertEquals(BigDecimal.valueOf(125.5), saved.getInitialBalance());
         assertEquals(BigDecimal.valueOf(125.5), saved.getCurrentBalance());
         assertEquals(Context.PERSONAL, saved.getContext());
 
@@ -134,7 +134,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
 
         BankAccount updated = bankAccounts.findByIdAndUser_Id(bankAccountId, user.getId()).orElseThrow();
         assertEquals("Updated account", updated.getName());
-        assertEquals(200.0, updated.getInitialBalance());
+        assertEquals(BigDecimal.valueOf(200.0), updated.getInitialBalance());
         assertEquals(BigDecimal.valueOf(200.0), updated.getCurrentBalance());
         assertEquals(Context.COMPANY, updated.getContext());
 
@@ -180,7 +180,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
         BankAccount account = bankAccounts.saveAndFlush(new BankAccount(
                 "Owner's account",
                 "Bank",
-                75.0,
+                BigDecimal.valueOf(75.0),
                 Context.PERSONAL,
                 owner));
         String otherUserUrl = "/api/users/" + otherUser.getId() + "/bank-accounts/" + account.getId();
@@ -199,7 +199,7 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
 
         BankAccount unchanged = bankAccounts.findById(account.getId()).orElseThrow();
         assertEquals("Owner's account", unchanged.getName());
-        assertEquals(75.0, unchanged.getInitialBalance());
+        assertEquals(BigDecimal.valueOf(75.0), unchanged.getInitialBalance());
         assertEquals(BigDecimal.valueOf(75.0), unchanged.getCurrentBalance());
         assertEquals(Context.PERSONAL, unchanged.getContext());
         assertTrue(bankAccounts.existsById(account.getId()));

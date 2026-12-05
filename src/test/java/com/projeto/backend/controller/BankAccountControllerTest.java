@@ -152,7 +152,7 @@ class BankAccountControllerTest {
                 bankAccountId,
                 "Main account",
                 "Bank",
-                125.5,
+                BigDecimal.valueOf(125.5),
                 BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,
@@ -212,7 +212,7 @@ class BankAccountControllerTest {
         return new BankAccountCreateRequest(
                 "Main account",
                 "Bank",
-                125.5,
+                BigDecimal.valueOf(125.5),
                 Context.PERSONAL);
     }
 
@@ -225,7 +225,7 @@ class BankAccountControllerTest {
                 bankAccountId,
                 "Main account",
                 "Bank",
-                125.5,
+                BigDecimal.valueOf(125.5),
                 BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,

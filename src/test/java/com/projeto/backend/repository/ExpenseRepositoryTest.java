@@ -36,7 +36,7 @@ class ExpenseRepositoryTest extends AbstractIntegrationTest {
     void setUp() {
         User user = userRepository.saveAndFlush(new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
         bankAccount = bankAccountRepository.saveAndFlush(
-                new BankAccount("Checking account", "Example Bank", 1000.0, Context.PERSONAL, user));
+                new BankAccount("Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
     }
 
     private Expense saveExpense() {
