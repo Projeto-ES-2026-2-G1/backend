@@ -58,9 +58,9 @@ class DashboardQueryRepositoryIntegrationTest extends AbstractIntegrationTest {
     void setUp() {
         user = users.saveAndFlush(new User("32345678901", "Maria Silva", "hash", "dashboard@example.com", null));
         companyAccount = bankAccounts.saveAndFlush(
-                new BankAccount("Conta PJ", "Banco", 1000.0, Context.COMPANY, user));
+                new BankAccount("Conta PJ", "Banco", BigDecimal.valueOf(1000.0), Context.COMPANY, user));
         personalAccount = bankAccounts.saveAndFlush(
-                new BankAccount("Conta PF", "Banco", 200.0, Context.PERSONAL, user));
+                new BankAccount("Conta PF", "Banco", BigDecimal.valueOf(200.0), Context.PERSONAL, user));
 
         income("3000.00", "2026-11-05", "Vendas", Context.COMPANY, companyAccount);
         income("500.00", "2026-11-20", "Freelance", Context.PERSONAL, personalAccount);
@@ -73,7 +73,7 @@ class DashboardQueryRepositoryIntegrationTest extends AbstractIntegrationTest {
 
         User otherUser = users.saveAndFlush(new User("42345678901", "Outro", "hash", "outro@example.com", null));
         BankAccount otherAccount = bankAccounts.saveAndFlush(
-                new BankAccount("Outra", "Banco", 50.0, Context.COMPANY, otherUser));
+                new BankAccount("Outra", "Banco", BigDecimal.valueOf(50.0), Context.COMPANY, otherUser));
         income("9999.00", "2026-11-05", "Vendas", Context.COMPANY, otherAccount);
         expense("9999.00", "2026-11-05", "Lazer", Context.PERSONAL, otherAccount);
     }

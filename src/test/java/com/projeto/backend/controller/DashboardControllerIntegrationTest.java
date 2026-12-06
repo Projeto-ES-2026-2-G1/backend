@@ -68,8 +68,8 @@ class DashboardControllerIntegrationTest extends AbstractIntegrationTest {
     void setUp() {
         user = createUser();
         otherUser = createUser();
-        companyAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PJ", "Banco", 1000.0, Context.COMPANY, user));
-        personalAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PF", "Banco", 200.0, Context.PERSONAL, user));
+        companyAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PJ", "Banco", BigDecimal.valueOf(1000.0), Context.COMPANY, user));
+        personalAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PF", "Banco", BigDecimal.valueOf(200.0), Context.PERSONAL, user));
 
         income("3000.00", "2026-11-05", "Vendas", Context.COMPANY, companyAccount);
         income("500.00", "2026-11-20", "Outros", Context.PERSONAL, personalAccount);
@@ -145,7 +145,7 @@ class DashboardControllerIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldRejectBankAccountOfAnotherUser() throws Exception {
         BankAccount otherAccount = bankAccounts.saveAndFlush(
-                new BankAccount("Outra", "Banco", 10.0, Context.COMPANY, otherUser));
+                new BankAccount("Outra", "Banco", BigDecimal.valueOf(10.0), Context.COMPANY, otherUser));
 
         mockMvc.perform(get(dashboardUrl(user) + "?bankAccountId=" + otherAccount.getId())
                         .with(authenticatedAs(user)))
