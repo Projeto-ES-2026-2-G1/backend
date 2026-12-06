@@ -151,6 +151,10 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("document"),
+                        org.hamcrest.Matchers.containsString("name"),
+                        org.hamcrest.Matchers.containsString("password"),
+                        org.hamcrest.Matchers.containsString("email"))));
     }
 }

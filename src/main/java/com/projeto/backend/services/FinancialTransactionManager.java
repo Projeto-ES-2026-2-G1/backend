@@ -12,7 +12,6 @@ import com.projeto.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +23,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class FinancialTransactionManager {
-
-    static final Comparator<FinancialTransaction> MOST_RECENT_FIRST = Comparator
-            .comparing(FinancialTransaction::getDate)
-            .thenComparing(FinancialTransaction::getId)
-            .reversed();
 
     private final BankAccountRepository bankAccountRepository;
     private final CategoryRepository categoryRepository;
@@ -130,8 +124,7 @@ public class FinancialTransactionManager {
     }
 
     private void addToBalance(BankAccount bankAccount, BigDecimal value) {
-        bankAccount.setCurrentBalance(
-                BigDecimal.valueOf(bankAccount.getCurrentBalance()).add(value).doubleValue());
+        bankAccount.setCurrentBalance(bankAccount.getCurrentBalance().add(value));
     }
 
     private EntityNotFoundException bankAccountNotFound(UUID bankAccountId) {

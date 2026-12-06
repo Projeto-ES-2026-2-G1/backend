@@ -16,6 +16,7 @@ import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.model.Context;
 import com.projeto.backend.services.BankAccountService;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -79,7 +80,7 @@ class BankAccountControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("name: must not be blank"));
 
         verifyNoInteractions(bankAccountService);
     }
@@ -151,8 +152,8 @@ class BankAccountControllerTest {
                 bankAccountId,
                 "Main account",
                 "Bank",
-                125.5,
-                125.5,
+                BigDecimal.valueOf(125.5),
+                BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,
                 userId);
@@ -191,7 +192,7 @@ class BankAccountControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Request validation failed"));
+                .andExpect(jsonPath("$.error").value("context: must not be null"));
 
         verifyNoInteractions(bankAccountService);
     }
@@ -211,7 +212,7 @@ class BankAccountControllerTest {
         return new BankAccountCreateRequest(
                 "Main account",
                 "Bank",
-                125.5,
+                BigDecimal.valueOf(125.5),
                 Context.PERSONAL);
     }
 
@@ -224,8 +225,8 @@ class BankAccountControllerTest {
                 bankAccountId,
                 "Main account",
                 "Bank",
-                125.5,
-                125.5,
+                BigDecimal.valueOf(125.5),
+                BigDecimal.valueOf(125.5),
                 Instant.parse("2026-11-15T12:00:00Z"),
                 Context.PERSONAL,
                 userId);

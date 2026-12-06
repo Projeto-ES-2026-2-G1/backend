@@ -69,28 +69,28 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
     @BeforeEach
     void setUp() {
         user = createUser();
-        personalAccount = createAccount(user, 100.0, Context.PERSONAL);
-        companyAccount = createAccount(user, 1000.0, Context.COMPANY);
+        personalAccount = createAccount(user, BigDecimal.valueOf(100.0), Context.PERSONAL);
+        companyAccount = createAccount(user, BigDecimal.valueOf(1000.0), Context.COMPANY);
     }
 
     @Test
     void shouldKeepBalanceInSyncThroughoutIncomeLifecycle() {
         IncomeResponse created = incomeService.createIncome(user.getId(), income("50.25", personalAccount));
         assertNotNull(created.id());
-        assertEquals(150.25, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("150.25"), balanceOf(personalAccount));
 
         IncomeResponse updated = incomeService.updateIncome(
                 user.getId(), created.id(), income("80.00", personalAccount));
         assertEquals(created.id(), updated.id());
-        assertEquals(180.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("180.00"), balanceOf(personalAccount));
 
         incomeService.updateIncome(user.getId(), created.id(), income("80.00", companyAccount));
-        assertEquals(100.0, balanceOf(personalAccount));
-        assertEquals(1080.0, balanceOf(companyAccount));
+        assertEquals(new BigDecimal("100.00"), balanceOf(personalAccount));
+        assertEquals(new BigDecimal("1080.00"), balanceOf(companyAccount));
         assertEquals(companyAccount.getId(), incomeService.getIncome(user.getId(), created.id()).bankAccountId());
 
         incomeService.deleteIncome(user.getId(), created.id());
-        assertEquals(1000.0, balanceOf(companyAccount));
+        assertEquals(new BigDecimal("1000.00"), balanceOf(companyAccount));
         assertThrows(
                 EntityNotFoundException.class,
                 () -> incomeService.getIncome(user.getId(), created.id()));
@@ -100,17 +100,17 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
     void shouldKeepBalanceInSyncThroughoutExpenseLifecycle() {
         ExpenseResponse created = expenseService.createExpense(user.getId(), expense("130.50", personalAccount));
         assertEquals("PIX", created.paymentMethod());
-        assertEquals(-30.5, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("-30.50"), balanceOf(personalAccount));
 
         expenseService.updateExpense(user.getId(), created.id(), expense("30.00", personalAccount));
-        assertEquals(70.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("70.00"), balanceOf(personalAccount));
 
         expenseService.updateExpense(user.getId(), created.id(), expense("30.00", companyAccount));
-        assertEquals(100.0, balanceOf(personalAccount));
-        assertEquals(970.0, balanceOf(companyAccount));
+        assertEquals(new BigDecimal("100.00"), balanceOf(personalAccount));
+        assertEquals(new BigDecimal("970.00"), balanceOf(companyAccount));
 
         expenseService.deleteExpense(user.getId(), created.id());
-        assertEquals(1000.0, balanceOf(companyAccount));
+        assertEquals(new BigDecimal("1000.00"), balanceOf(companyAccount));
         assertThrows(
                 EntityNotFoundException.class,
                 () -> expenseService.getExpense(user.getId(), created.id()));
@@ -122,7 +122,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 expenseService.createExpense(user.getId(), expense("200.00", companyAccount));
 
         assertEquals(Context.PERSONAL, withdrawal.context());
-        assertEquals(800.0, balanceOf(companyAccount));
+        assertEquals(new BigDecimal("800.00"), balanceOf(companyAccount));
         assertEquals(1, expenseService.getExpensesByContext(user.getId(), Context.PERSONAL).size());
         assertTrue(expenseService.getExpensesByContext(user.getId(), Context.COMPANY).isEmpty());
     }
@@ -135,13 +135,13 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
         assertEquals("Freelance", incomeService.createIncome(user.getId(), request).category());
 
         User otherUser = createUser();
-        BankAccount otherAccount = createAccount(otherUser, 0.0, Context.PERSONAL);
+        BankAccount otherAccount = createAccount(otherUser, BigDecimal.ZERO, Context.PERSONAL);
         assertThrows(
                 BusinessRuleException.class,
                 () -> incomeService.createIncome(
                         otherUser.getId(),
                         income("10.00", "Freelance", CategoryType.CUSTOM, otherAccount)));
-        assertEquals(0.0, balanceOf(otherAccount));
+        assertEquals(BigDecimal.ZERO, balanceOf(otherAccount));
     }
 
     @Test
@@ -151,7 +151,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 () -> incomeService.createIncome(
                         user.getId(), income("10.00", "Vendas", CategoryType.STANDARD, personalAccount)));
 
-        assertEquals(100.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("100.0"), balanceOf(personalAccount));
     }
 
     @Test
@@ -177,7 +177,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 () -> expenseService.getExpensesByPeriod(otherUserId, personalAccount.getId(), DATE, DATE));
         assertTrue(incomeService.getIncomes(otherUserId).isEmpty());
         assertTrue(expenseService.getExpenses(otherUserId).isEmpty());
-        assertEquals(100.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("100.00"), balanceOf(personalAccount));
     }
 
     @Test
@@ -198,7 +198,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 ConstraintViolationException.class,
                 () -> expenseService.updateExpense(
                         user.getId(), expense.id(), expense("100000000.00", personalAccount)));
-        assertEquals(100.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("100.00"), balanceOf(personalAccount));
     }
 
     @Test
@@ -223,16 +223,16 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
         bankAccountService.updateBankAccount(
                 user.getId(),
                 personalAccount.getId(),
-                new BankAccountCreateRequest("Account", "Bank", 500.0, Context.PERSONAL));
+                new BankAccountCreateRequest("Account", "Bank", BigDecimal.valueOf(500.0), Context.PERSONAL));
 
-        assertEquals(470.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("470.00"), balanceOf(personalAccount));
     }
 
     @Test
     void shouldNotLoseConcurrentBalanceChanges() throws Exception {
         runConcurrently(() -> incomeService.createIncome(user.getId(), income("10.00", personalAccount)));
 
-        assertEquals(200.0, balanceOf(personalAccount));
+        assertEquals(new BigDecimal("200.00"), balanceOf(personalAccount));
         assertEquals(10, incomeService.getIncomes(user.getId()).size());
     }
 
@@ -246,7 +246,7 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 expense(ThreadLocalRandom.current().nextInt(1, 90) + ".00", personalAccount)));
 
         BigDecimal amount = expenseService.getExpense(user.getId(), expense.id()).amount();
-        assertEquals(100.0 - amount.doubleValue(), balanceOf(personalAccount));
+        assertEquals(new BigDecimal("100.00").subtract(amount), balanceOf(personalAccount));
     }
 
     private void runConcurrently(Runnable action) throws Exception {
@@ -270,11 +270,11 @@ class FinancialTransactionServiceIntegrationTest extends AbstractIntegrationTest
                 document, "Maria Silva", "hash", UUID.randomUUID() + "@example.com", null));
     }
 
-    private BankAccount createAccount(User owner, Double balance, Context context) {
+    private BankAccount createAccount(User owner, BigDecimal balance, Context context) {
         return bankAccounts.saveAndFlush(new BankAccount("Account", "Bank", balance, context, owner));
     }
 
-    private Double balanceOf(BankAccount bankAccount) {
+    private BigDecimal balanceOf(BankAccount bankAccount) {
         return bankAccounts.findById(bankAccount.getId()).orElseThrow().getCurrentBalance();
     }
 

@@ -57,13 +57,14 @@ public class BankAccountServiceImpl implements BankAccountService {
 
         bankAccount.setName(request.name());
         bankAccount.setFinancialInstitution(request.financialInstitution());
-        if (!Objects.equals(bankAccount.getInitialBalance(), request.initialBalance())) {
-            BigDecimal previousBalance = BigDecimal.valueOf(
-                    Objects.requireNonNullElse(bankAccount.getInitialBalance(), 0.0));
-            BigDecimal difference = BigDecimal.valueOf(request.initialBalance()).subtract(previousBalance);
+        BigDecimal currentInitialBalance = bankAccount.getInitialBalance();
+        if (currentInitialBalance == null
+                || currentInitialBalance.compareTo(request.initialBalance()) != 0) {
+            BigDecimal previousBalance = Objects.requireNonNullElse(
+                    bankAccount.getInitialBalance(), BigDecimal.ZERO);
+            BigDecimal difference = request.initialBalance().subtract(previousBalance);
             bankAccount.setInitialBalance(request.initialBalance());
-            bankAccount.setCurrentBalance(
-                    BigDecimal.valueOf(bankAccount.getCurrentBalance()).add(difference).doubleValue());
+            bankAccount.setCurrentBalance(bankAccount.getCurrentBalance().add(difference));
         }
         bankAccount.setContext(request.context());
 

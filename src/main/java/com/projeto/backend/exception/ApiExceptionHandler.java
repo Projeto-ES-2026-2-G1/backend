@@ -3,6 +3,7 @@ package com.projeto.backend.exception;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -58,8 +59,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception) {
+        String errors = exception.getBindingResult().getFieldErrors().stream()
+                .map(fieldError -> "%s: %s".formatted(fieldError.getField(), fieldError.getDefaultMessage()))
+                .distinct()
+                .collect(Collectors.joining("; "));
+        if (errors.isEmpty()) {
+            errors = "Request validation failed";
+        }
         return ResponseEntity.badRequest()
-                .body(Map.of("error", "Request validation failed"));
+                .body(Map.of("error", errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
