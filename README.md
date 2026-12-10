@@ -42,6 +42,8 @@ Falhas de autenticação retornam `401 {"error":"Unauthorized"}`; rotas com
   `401 {"error":"Invalid DPoP proof"}`; payload inválido,
   `400 {"error":"Request validation failed"}`.
 - `POST /api/users/{userId}/companies` → cadastra uma empresa para um usuário (201 Created; 400 para dados inválidos; 409 se o CNPJ já estiver cadastrado).
+- `GET /api/users/{userId}/companies` → lista as empresas pertencentes ao usuário (200 OK).
+- `GET /api/users/{userId}/companies/{companyId}` → consulta uma empresa específica do usuário (200 OK; 404 se a empresa não existir ou não pertencer ao usuário).
 - `PUT /api/users/{userId}/companies/{companyId}` → atualiza uma empresa pertencente ao usuário (200 OK; 400 para dados inválidos; 404 se a empresa não existir ou não pertencer ao usuário; 409 se o CNPJ já estiver cadastrado em outra empresa).
 - `POST /api/users/{userId}/bank-accounts` → cadastra uma conta bancária (201 Created; 400 para dados inválidos).
 - `GET /api/users/{userId}/bank-accounts` → lista as contas bancárias do usuário (200 OK).
