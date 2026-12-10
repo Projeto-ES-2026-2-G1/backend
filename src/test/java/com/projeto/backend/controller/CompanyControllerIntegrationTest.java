@@ -19,9 +19,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -391,5 +394,120 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldListCompaniesOwnedByUser() throws Exception {
+        User owner = createUser();
+        User anotherUser = createUser();
+        String cnpj = uniqueCnpj();
+        Company first = companies.saveAndFlush(new Company(
+                "Empresa Principal",
+                "Principal Store",
+                BusinessType.COMERCIO,
+                cnpj,
+                true,
+                owner));
+        Company second = companies.saveAndFlush(new Company(
+                "Empresa Secundaria",
+                null,
+                BusinessType.SERVICOS,
+                null,
+                false,
+                owner));
+        companies.saveAndFlush(new Company(
+                "Empresa de Outro Usuario",
+                null,
+                BusinessType.INDUSTRIA,
+                null,
+                true,
+                anotherUser));
+
+        mockMvc.perform(get("/api/users/{userId}/companies", owner.getId())
+                        .with(authenticatedAs(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].id", hasItem(first.getId().toString())))
+                .andExpect(jsonPath("$[*].id", hasItem(second.getId().toString())))
+                .andExpect(jsonPath("$[?(@.id == '" + first.getId() + "')].name", hasItem("Empresa Principal")))
+                .andExpect(jsonPath("$[?(@.id == '" + first.getId() + "')].fantasyName", hasItem("Principal Store")))
+                .andExpect(jsonPath("$[?(@.id == '" + first.getId() + "')].businessType", hasItem("COMERCIO")))
+                .andExpect(jsonPath("$[?(@.id == '" + first.getId() + "')].cnpj", hasItem(cnpj)))
+                .andExpect(jsonPath("$[?(@.id == '" + first.getId() + "')].primaryCompany", hasItem(true)))
+                .andExpect(jsonPath("$[?(@.id == '" + second.getId() + "')].primaryCompany", hasItem(false)));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenUserHasNoCompanies() throws Exception {
+        User user = createUser();
+
+        mockMvc.perform(get("/api/users/{userId}/companies", user.getId())
+                        .with(authenticatedAs(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void shouldHideCompaniesListOfAnotherUser() throws Exception {
+        User owner = createUser();
+        User caller = createUser();
+        companies.saveAndFlush(new Company(
+                "Empresa Privada",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true,
+                owner));
+
+        mockMvc.perform(get("/api/users/{userId}/companies", owner.getId())
+                        .with(authenticatedAs(caller)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Not found"));
+    }
+
+    @Test
+    void shouldGetCompanyOwnedByUser() throws Exception {
+        User owner = createUser();
+        String cnpj = uniqueCnpj();
+        Company company = companies.saveAndFlush(new Company(
+                "Empresa Maria",
+                "Maria Store",
+                BusinessType.SERVICOS,
+                cnpj,
+                true,
+                owner));
+
+        mockMvc.perform(get("/api/users/{userId}/companies/{companyId}", owner.getId(), company.getId())
+                        .with(authenticatedAs(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(company.getId().toString()))
+                .andExpect(jsonPath("$.name").value("Empresa Maria"))
+                .andExpect(jsonPath("$.fantasyName").value("Maria Store"))
+                .andExpect(jsonPath("$.businessType").value("SERVICOS"))
+                .andExpect(jsonPath("$.cnpj").value(cnpj))
+                .andExpect(jsonPath("$.userId").value(owner.getId().toString()))
+                .andExpect(jsonPath("$.primaryCompany").value(true));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenGettingCompanyOwnedByAnotherUser() throws Exception {
+        User owner = createUser();
+        User anotherUser = createUser();
+        Company company = companies.saveAndFlush(new Company(
+                "Empresa Privada",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true,
+                owner));
+
+        mockMvc.perform(get(
+                                "/api/users/{userId}/companies/{companyId}",
+                                anotherUser.getId(),
+                                company.getId())
+                        .with(authenticatedAs(anotherUser)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value(
+                        "Company not found for user: " + company.getId()));
     }
 }
