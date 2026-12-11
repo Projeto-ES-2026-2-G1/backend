@@ -1,0 +1,92 @@
+name: opencode-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: contains(github.event.pull_request.labels.*.name, 'Revisão por IA')
+
+    env:
+      OPENCODE_REVIEW_MODEL: ${{ vars.OPENCODE_REVIEW_MODEL }}
+      OPENCODE_CONSOLE_TOKEN: ${{ secrets.OPENCODE_CONSOLE_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Testes do gate
+        run: |
+          python3 .github/scripts/test_review_verdict.py
+          python3 .github/scripts/test_publish_comment.py
+
+      - name: Gerar diff do pull request
+        run: |
+          mkdir -p .opencode-review
+          git diff "${{ github.event.pull_request.base.sha }}...HEAD" > .opencode-review/diff.txt
+
+      # Em CI não há ninguém para aprovar prompts de permissão: tudo que
+      # resolver para "ask" vira auto-rejeição e pode derrubar a sessão.
+      # A config abaixo torna o sandbox determinístico e sem rede.
+      - name: Preparar configuração do opencode
+        run: |
+          mkdir -p .opencode .opencode-review/tmp
+          cat > .opencode/opencode.jsonc <<'EOF'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "websearch": false,
+            "permissions": [
+              { "action": "shell", "resource": "*", "effect": "allow" },
+              { "action": "webfetch", "resource": "*", "effect": "deny" },
+              { "action": "websearch", "resource": "*", "effect": "deny" },
+              { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+              { "action": "external_directory", "resource": "*", "effect": "deny" }
+            ]
+          }
+          EOF
+
+      - name: Round 1 - deslop
+        run: .github/scripts/run-round.sh .github/prompts/round1.md .opencode-review/round1.md
+
+      - name: Round 2 - ponytail-review
+        run: .github/scripts/run-round.sh .github/prompts/round2.md .opencode-review/round2.md
+
+      - name: Round 3 - verificar apontamentos
+        run: .github/scripts/run-round.sh .github/prompts/round3.md .opencode-review/round3.md
+
+      - name: Publicar conclusão
+        run: |
+          python3 .github/scripts/publish-comment.py .opencode-review/round3.md \
+            "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            > /tmp/comment.json
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            -d @/tmp/comment.json
+
+      # Gate: falha o check quando o veredito é BLOCK, travando o merge
+      # (requer "Require status checks" na proteção da main).
+      - name: Gate - bloquear se houver apontamentos graves
+        run: python3 .github/scripts/review-verdict.py .opencode-review/round3.md
+
+      - name: Artefatos da revisão
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: opencode-review-${{ github.run_id }}
+          path: .opencode-review/
