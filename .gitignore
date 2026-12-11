@@ -26,4 +26,5 @@ build/
 # Chave DPoP local gerada por scripts/dpop-proof.mjs
 .dpop-key.json
 
-/bin/
+/bin/tools/
+tools/

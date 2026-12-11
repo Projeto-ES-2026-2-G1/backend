@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Código gerado automaticamente pelo Randoop -->
+    <Match>
+        <Package name="~com\.projeto\.backend\.randoop.*"/>
+    </Match>
+
+    <!-- Injeção de dependência via construtor (Spring) e retorno de entidades JPA / DTOs -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Validação de parâmetros em construtores de beans Spring (@Transactional/@Scheduled impedem classe final) -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+</FindBugsFilter>
