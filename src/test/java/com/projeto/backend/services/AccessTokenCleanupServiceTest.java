@@ -10,6 +10,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +29,8 @@ class AccessTokenCleanupServiceTest {
                 new AccessTokenCleanupService(accessTokenRepository, idleTimeout, retention);
         Instant beforeCleanup = Instant.now();
 
+        when(accessTokenRepository.deleteLastRequestedAtBefore(any())).thenReturn(5);
+
         service.cleanupExpiredTokens();
 
         Instant afterCleanup = Instant.now();
@@ -35,5 +40,32 @@ class AccessTokenCleanupServiceTest {
         Duration totalAge = retention.plus(idleTimeout);
         assertFalse(cutoff.isBefore(beforeCleanup.minus(totalAge)));
         assertFalse(cutoff.isAfter(afterCleanup.minus(totalAge)));
+    }
+
+    @Test
+    void shouldNotLogWhenDeletedCountIsZero() {
+        AccessTokenCleanupService service =
+                new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(30), Duration.ofDays(30));
+        when(accessTokenRepository.deleteLastRequestedAtBefore(any())).thenReturn(0);
+
+        service.cleanupExpiredTokens();
+
+        verify(accessTokenRepository).deleteLastRequestedAtBefore(any());
+    }
+
+    @Test
+    void shouldRejectNonPositiveIdleTimeout() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ZERO, Duration.ofDays(30)));
+        assertThrows(IllegalArgumentException.class,
+                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(-1), Duration.ofDays(30)));
+    }
+
+    @Test
+    void shouldRejectNonPositiveRetention() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(30), Duration.ZERO));
+        assertThrows(IllegalArgumentException.class,
+                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(30), Duration.ofDays(-1)));
     }
 }

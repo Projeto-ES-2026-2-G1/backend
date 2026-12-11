@@ -113,4 +113,43 @@ class CategoryServiceImplTest {
 
         assertThrows(EntityNotFoundException.class, () -> categoryService.deleteCategory(userId, catId));
     }
+
+    @Test
+    void shouldRejectUpdateWhenCategoryNotFound() {
+        UUID userId = UUID.randomUUID();
+        UUID catId = UUID.randomUUID();
+        CategoryRequest request = new CategoryRequest("Novo", Context.PERSONAL);
+
+        when(categoryRepository.findByIdAndUser_Id(catId, userId)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> categoryService.updateCategory(userId, catId, request));
+    }
+
+    @Test
+    void shouldRejectUpdateWhenDuplicateCategoryExists() {
+        UUID userId = UUID.randomUUID();
+        UUID catId = UUID.randomUUID();
+        User user = createValidUser(userId);
+        Category category = new Category("Antigo", Context.PERSONAL, CategoryType.CUSTOM, user);
+        CategoryRequest request = new CategoryRequest("Novo", Context.PERSONAL);
+
+        when(categoryRepository.findByIdAndUser_Id(catId, userId)).thenReturn(Optional.of(category));
+        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Novo", Context.PERSONAL, userId)).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> categoryService.updateCategory(userId, catId, request));
+    }
+
+    @Test
+    void shouldDeleteCategorySuccessfully() {
+        UUID userId = UUID.randomUUID();
+        UUID catId = UUID.randomUUID();
+        User user = createValidUser(userId);
+        Category category = new Category("Freelance", Context.PERSONAL, CategoryType.CUSTOM, user);
+
+        when(categoryRepository.findByIdAndUser_Id(catId, userId)).thenReturn(Optional.of(category));
+
+        categoryService.deleteCategory(userId, catId);
+
+        verify(categoryRepository).delete(category);
+    }
 }
