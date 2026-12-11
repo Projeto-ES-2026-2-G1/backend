@@ -196,6 +196,76 @@ class DpopProofVerifierTest {
                 () -> new DpopProofVerifier(clock, Duration.ofMinutes(2), Duration.ofSeconds(-1)));
     }
 
+    @Test
+    void shouldNormalizeUriPortsAndPaths() {
+        assertEquals("http://simplimei.lan/api", DpopProofVerifier.normalize(URI.create("HTTP://SimpliMEI.lan:80/api")));
+        assertEquals("https://simplimei.lan/api", DpopProofVerifier.normalize(URI.create("HTTPS://SimpliMEI.lan:443/api")));
+        assertEquals("http://simplimei.lan:8080/api", DpopProofVerifier.normalize(URI.create("http://simplimei.lan:8080/api")));
+        assertEquals("http://simplimei.lan/", DpopProofVerifier.normalize(URI.create("http://simplimei.lan")));
+        assertEquals("http://simplimei.lan/", DpopProofVerifier.normalize(URI.create("http://simplimei.lan/")));
+    }
+
+    @Test
+    void shouldRejectNonAbsoluteUriInNormalize() {
+        assertThrows(InvalidDpopProofException.class, () -> DpopProofVerifier.normalize(URI.create("/relative/path")));
+        assertThrows(InvalidDpopProofException.class, () -> DpopProofVerifier.normalize(URI.create("mailto:test@example.com")));
+    }
+
+    @Test
+    void shouldRejectMissingTypeInHeader() throws Exception {
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256)
+                .type(null)
+                .jwk(deviceKey.toPublicJWK())
+                .build();
+        assertRejected(sign(header, validClaims().build(), deviceKey));
+    }
+
+    @Test
+    void shouldRejectRsaJwkInHeader() throws Exception {
+        var rsaKey = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).generate();
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256)
+                .type(DpopProofVerifier.DPOP_TYPE)
+                .jwk(rsaKey.toPublicJWK())
+                .build();
+        assertRejected(sign(header, validClaims().build(), deviceKey));
+    }
+
+    @Test
+    void shouldRejectBlankJti() throws Exception {
+        assertRejected(proof(validClaims().jwtID("").build()));
+        assertRejected(proof(validClaims().jwtID("   ").build()));
+    }
+
+    @Test
+    void shouldRejectNullHtu() throws Exception {
+        JWTClaimsSet claims = validClaims().claim("htu", null).build();
+        assertRejected(proof(claims));
+    }
+
+    @Test
+    void shouldRejectInvalidUriSyntaxInHtu() throws Exception {
+        JWTClaimsSet claims = validClaims().claim("htu", "http://[::1").build();
+        assertRejected(proof(claims));
+    }
+
+    @Test
+    void shouldRejectNonStringClaim() throws Exception {
+        JWTClaimsSet claims = validClaims().claim("htm", 123).build();
+        assertRejected(proof(claims));
+    }
+
+    @Test
+    void shouldRejectMalformedClaims() throws Exception {
+        JWSHeader header = validHeader(deviceKey).build();
+        JWTClaimsSet claims = validClaims().build();
+        SignedJWT jwt = new SignedJWT(header, claims);
+        jwt.sign(new ECDSASigner(deviceKey));
+        String serialized = jwt.serialize();
+        String[] parts = serialized.split("\\.");
+        String malformed = parts[0] + ".not-json-claims." + parts[2];
+        assertRejected(malformed);
+    }
+
     private JWTClaimsSet.Builder validClaims() throws Exception {
         return new JWTClaimsSet.Builder()
                 .claim("htm", "GET")
