@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -129,6 +130,128 @@ class CompanyServiceImplTest {
         assertThrows(EntityNotFoundException.class, () -> companyService.deleteCompany(userId, companyId));
 
         verify(companyRepository, never()).delete(any());
+    }
+
+    @Test
+    void shouldRethrowDataIntegrityViolationWhenNotCnpjConstraint() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("12345678901", "Maria Silva", "password-hash", "maria@example.com", null);
+        CompanyCreateRequest request = new CompanyCreateRequest(
+                "Empresa",
+                null,
+                BusinessType.COMERCIO,
+                "12345678000190",
+                false);
+        DataIntegrityViolationException databaseException = new DataIntegrityViolationException(
+                "Other violation",
+                new ConstraintViolationException(
+                        "Other violation",
+                        new SQLException("other"),
+                        "other_constraint_key"));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(companyRepository.existsByCnpj(request.cnpj())).thenReturn(false);
+        when(companyRepository.saveAndFlush(any(Company.class))).thenThrow(databaseException);
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> companyService.createCompany(userId, request));
+    }
+
+    @Test
+    void shouldRethrowDataIntegrityViolationWhenCnpjIsNull() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("12345678901", "Maria Silva", "password-hash", "maria@example.com", null);
+        CompanyCreateRequest request = new CompanyCreateRequest(
+                "Empresa",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                false);
+        DataIntegrityViolationException databaseException = new DataIntegrityViolationException(
+                "Duplicate CNPJ",
+                new ConstraintViolationException(
+                        "Duplicate CNPJ",
+                        new SQLException("duplicate key"),
+                        "companies_cnpj_key"));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(companyRepository.saveAndFlush(any(Company.class))).thenThrow(databaseException);
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> companyService.createCompany(userId, request));
+    }
+
+    @Test
+    void shouldRethrowDataIntegrityViolationWhenCauseIsNotConstraintViolation() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("12345678901", "Maria Silva", "password-hash", "maria@example.com", null);
+        CompanyCreateRequest request = new CompanyCreateRequest(
+                "Empresa",
+                null,
+                BusinessType.COMERCIO,
+                "12345678000190",
+                false);
+        DataIntegrityViolationException databaseException = new DataIntegrityViolationException(
+                "Database error", new RuntimeException("some error"));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(companyRepository.existsByCnpj(request.cnpj())).thenReturn(false);
+        when(companyRepository.saveAndFlush(any(Company.class))).thenThrow(databaseException);
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> companyService.createCompany(userId, request));
+    }
+
+    @Test
+    void shouldDemoteOtherPrimaryCompaniesOnCreate() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("12345678901", "Maria Silva", "password-hash", "maria@example.com", null);
+        CompanyCreateRequest request = new CompanyCreateRequest(
+                "Nova Matriz",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true);
+
+        Company existingPrimary = new Company("Antiga Matriz", null, BusinessType.COMERCIO, null, true, user);
+        ReflectionTestUtils.setField(existingPrimary, "id", UUID.randomUUID());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(companyRepository.findAllByUser_IdAndPrimaryCompanyTrue(userId)).thenReturn(List.of(existingPrimary));
+        when(companyRepository.saveAndFlush(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CompanyResponse response = companyService.createCompany(userId, request);
+
+        assertEquals("Nova Matriz", response.name());
+        verify(companyRepository).saveAllAndFlush(any());
+    }
+
+    @Test
+    void shouldDemoteOtherPrimaryCompaniesOnUpdate() {
+        UUID userId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        User user = new User("12345678901", "Maria Silva", "password-hash", "maria@example.com", null);
+        Company company = new Company("Empresa", null, BusinessType.COMERCIO, null, false, user);
+        ReflectionTestUtils.setField(company, "id", companyId);
+
+        CompanyCreateRequest request = new CompanyCreateRequest(
+                "Empresa Atualizada",
+                null,
+                BusinessType.COMERCIO,
+                null,
+                true);
+
+        Company otherPrimary = new Company("Outra Matriz", null, BusinessType.COMERCIO, null, true, user);
+        ReflectionTestUtils.setField(otherPrimary, "id", UUID.randomUUID());
+
+        when(companyRepository.findByIdAndUser_Id(companyId, userId)).thenReturn(Optional.of(company));
+        when(companyRepository.findAllByUser_IdAndPrimaryCompanyTrue(userId)).thenReturn(List.of(company, otherPrimary));
+        when(companyRepository.saveAndFlush(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CompanyResponse response = companyService.updateCompany(userId, companyId, request);
+
+        assertEquals("Empresa Atualizada", response.name());
+        verify(companyRepository).saveAllAndFlush(any());
     }
 
     private Company company() {

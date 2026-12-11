@@ -3,6 +3,9 @@ plugins {
     id 'org.springframework.boot' version '3.4.1'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
+    id 'checkstyle'
+    id 'pmd'
+    id "com.github.spotbugs" version "6.0.26"
 }
 
 group = 'com.projeto.backend'
@@ -26,6 +29,10 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    pitestTool
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-aop'
@@ -43,6 +50,10 @@ dependencies {
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:postgresql'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    pitestTool 'org.pitest:pitest-command-line:1.15.8'
+    pitestTool 'org.pitest:pitest-junit5-plugin:1.2.1'
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
 }
 
 tasks.named('test') {
@@ -57,4 +68,101 @@ tasks.named('jacocoTestReport') {
         xml.required = true
         html.required = true
     }
+}
+checkstyle {
+    ignoreFailures = true
+}
+
+tasks.withType(Checkstyle).configureEach {
+    reports {
+        xml.required = false
+        html.required = true
+    }
+}
+
+pmd {
+    ignoreFailures = true
+    consoleOutput = false
+    ruleSets = [
+            'category/java/errorprone.xml',
+            'category/java/bestpractices.xml'
+    ]
+}
+
+tasks.withType(Pmd).configureEach {
+    reports {
+        xml.required = false
+        html.required = true
+    }
+}
+
+spotbugs {
+    ignoreFailures = true
+    excludeFilter = file('config/spotbugs/exclude.xml')
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+    reports {
+        html {
+            required = true
+        }
+    }
+}
+
+tasks.register('pitest', JavaExec) {
+    group = 'verification'
+    description = 'Executa testes de mutação com Pitest e gera relatório HTML.'
+    dependsOn tasks.named('testClasses')
+
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+
+    mainClass = 'org.pitest.mutationtest.commandline.MutationCoverageReport'
+    classpath = configurations.pitestTool + sourceSets.test.runtimeClasspath
+    environment 'DOCKER_API_VERSION', '1.44'
+
+    doFirst {
+        def reportDir = layout.buildDirectory.dir('reports/pitest').get().asFile
+        def mutablePaths = sourceSets.main.output.classesDirs.files.collect { it.absolutePath }.join(',')
+        args = [
+                "--reportDir=${reportDir.absolutePath}",
+                '--targetClasses=com.projeto.backend.*',
+                '--targetTests=com.projeto.backend.*',
+                '--excludedTestClasses=*IntegrationTest,*RepositoryTest,*BackendApplicationTests',
+                "--sourceDirs=${file('src/main/java').absolutePath}",
+                "--mutableCodePaths=${mutablePaths}",
+                '--threads=4',
+                '--outputFormats=HTML',
+                '--timestampedReports=false',
+                '--failWhenNoMutations=false'
+        ]
+    }
+}
+
+tasks.register('generateRandoopTests', JavaExec) {
+    dependsOn tasks.named('compileJava')
+    group = 'verification'
+    description = 'Gera testes unitários automaticamente com Randoop'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    classpath = files('tools/randoop-all-4.3.4.jar') + sourceSets.main.runtimeClasspath
+    mainClass = 'randoop.main.Main'
+    args = [
+            'gentests',
+            '--classlist=tools/classes-randoop.txt',
+            '--time-limit=20',
+            '--output-limit=200',
+            '--junit-package-name=com.projeto.backend.randoop',
+            '--junit-output-dir=src/test/java',
+            '--junit-reflection-allowed=false',
+            '--regression-test-basename=RandoopRegressionTest',
+            '--error-test-basename=RandoopErrorTest',
+            '--no-error-revealing-tests=true'
+    ]
+}
+
+tasks.named('checkstyleTest') {
+    exclude '**/randoop/**'
 }

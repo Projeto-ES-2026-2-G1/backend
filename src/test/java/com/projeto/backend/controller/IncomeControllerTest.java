@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,6 +74,50 @@ class IncomeControllerTest {
                 .andExpect(status().isOk());
 
         verify(incomeService).getIncomes(userId);
+    }
+
+    @Test
+    void shouldGetIncome() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID incomeId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        IncomeResponse response = new IncomeResponse(
+                incomeId, new BigDecimal("500.00"), LocalDate.of(2026, 10, 10), "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+        );
+
+        when(incomeService.getIncome(userId, incomeId)).thenReturn(response);
+
+        mockMvc.perform(get("/api/users/{userId}/incomes/{incomeId}", userId, incomeId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(incomeId.toString()))
+                .andExpect(jsonPath("$.amount").value(500.00));
+
+        verify(incomeService).getIncome(userId, incomeId);
+    }
+
+    @Test
+    void shouldUpdateIncome() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID incomeId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        IncomeRequest request = new IncomeRequest(
+                new BigDecimal("600.00"), LocalDate.of(2026, 10, 10), "Venda Atualizada", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+        );
+
+        IncomeResponse response = new IncomeResponse(
+                incomeId, new BigDecimal("600.00"), LocalDate.of(2026, 10, 10), "Venda Atualizada", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+        );
+
+        when(incomeService.updateIncome(eq(userId), eq(incomeId), any())).thenReturn(response);
+
+        mockMvc.perform(put("/api/users/{userId}/incomes/{incomeId}", userId, incomeId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value(600.00))
+                .andExpect(jsonPath("$.description").value("Venda Atualizada"));
+
+        verify(incomeService).updateIncome(eq(userId), eq(incomeId), any());
     }
 
     @Test

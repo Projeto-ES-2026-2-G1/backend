@@ -13,6 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,8 +27,9 @@ class DpopCleanupServiceTest {
     private DeviceRepository deviceRepository;
 
     @Test
-    void shouldDeleteJtisExpiredUntilNow() {
+    void shouldDeleteJtisExpiredUntilNowWhenCountGreaterThanZero() {
         DpopCleanupService service = new DpopCleanupService(jtiRepository, deviceRepository, Duration.ofDays(30));
+        when(jtiRepository.deleteExpiredBefore(any())).thenReturn(3);
         Instant before = Instant.now();
 
         service.cleanupExpiredJtis();
@@ -38,8 +41,19 @@ class DpopCleanupServiceTest {
     }
 
     @Test
-    void shouldDeleteDevicesNotSeenWithinRetention() {
+    void shouldDeleteJtisExpiredUntilNowWhenCountIsZero() {
         DpopCleanupService service = new DpopCleanupService(jtiRepository, deviceRepository, Duration.ofDays(30));
+        when(jtiRepository.deleteExpiredBefore(any())).thenReturn(0);
+
+        service.cleanupExpiredJtis();
+
+        verify(jtiRepository).deleteExpiredBefore(any());
+    }
+
+    @Test
+    void shouldDeleteDevicesNotSeenWithinRetentionWhenCountGreaterThanZero() {
+        DpopCleanupService service = new DpopCleanupService(jtiRepository, deviceRepository, Duration.ofDays(30));
+        when(deviceRepository.deleteLastSeenAtBefore(any())).thenReturn(2);
         Instant expectedCutoff = Instant.now().minus(Duration.ofDays(30));
 
         service.cleanupInactiveDevices();
@@ -50,8 +64,20 @@ class DpopCleanupServiceTest {
     }
 
     @Test
+    void shouldDeleteDevicesNotSeenWithinRetentionWhenCountIsZero() {
+        DpopCleanupService service = new DpopCleanupService(jtiRepository, deviceRepository, Duration.ofDays(30));
+        when(deviceRepository.deleteLastSeenAtBefore(any())).thenReturn(0);
+
+        service.cleanupInactiveDevices();
+
+        verify(deviceRepository).deleteLastSeenAtBefore(any());
+    }
+
+    @Test
     void shouldRejectNonPositiveRetention() {
         assertThrows(IllegalArgumentException.class,
                 () -> new DpopCleanupService(jtiRepository, deviceRepository, Duration.ZERO));
+        assertThrows(IllegalArgumentException.class,
+                () -> new DpopCleanupService(jtiRepository, deviceRepository, Duration.ofDays(-1)));
     }
 }

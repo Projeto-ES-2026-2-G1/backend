@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -74,6 +75,50 @@ class ExpenseControllerTest {
                 .andExpect(status().isOk());
 
         verify(expenseService).getExpenses(userId);
+    }
+
+    @Test
+    void shouldGetExpense() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID expenseId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        ExpenseResponse response = new ExpenseResponse(
+                expenseId, new BigDecimal("150.00"), LocalDate.of(2026, 10, 11), "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+        );
+
+        when(expenseService.getExpense(userId, expenseId)).thenReturn(response);
+
+        mockMvc.perform(get("/api/users/{userId}/expenses/{expenseId}", userId, expenseId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(expenseId.toString()))
+                .andExpect(jsonPath("$.amount").value(150.00));
+
+        verify(expenseService).getExpense(userId, expenseId);
+    }
+
+    @Test
+    void shouldUpdateExpense() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID expenseId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        ExpenseRequest request = new ExpenseRequest(
+                new BigDecimal("200.00"), LocalDate.of(2026, 10, 11), "Conta de Luz Atualizada", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+        );
+
+        ExpenseResponse response = new ExpenseResponse(
+                expenseId, new BigDecimal("200.00"), LocalDate.of(2026, 10, 11), "Conta de Luz Atualizada", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+        );
+
+        when(expenseService.updateExpense(eq(userId), eq(expenseId), any())).thenReturn(response);
+
+        mockMvc.perform(put("/api/users/{userId}/expenses/{expenseId}", userId, expenseId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value(200.00))
+                .andExpect(jsonPath("$.description").value("Conta de Luz Atualizada"));
+
+        verify(expenseService).updateExpense(eq(userId), eq(expenseId), any());
     }
 
     @Test

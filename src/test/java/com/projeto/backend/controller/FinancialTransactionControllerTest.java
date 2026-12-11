@@ -3,6 +3,7 @@ package com.projeto.backend.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.projeto.backend.dto.CsvImportConfirmRequest;
 import com.projeto.backend.dto.CsvTransactionPreviewResponse;
+import com.projeto.backend.dto.ExpenseRequest;
 import com.projeto.backend.dto.IncomeRequest;
 import com.projeto.backend.exception.ApiExceptionHandler;
 import com.projeto.backend.model.CategoryType;
@@ -95,5 +96,46 @@ class FinancialTransactionControllerTest {
 
         verify(incomeService, times(1)).createIncome(eq(userId), any(IncomeRequest.class));
         verify(expenseService, times(0)).createExpense(any(), any());
+    }
+
+    @Test
+    void shouldProcessConfirmedTransactionsWithEmptyLists() throws Exception {
+        UUID userId = UUID.randomUUID();
+        CsvImportConfirmRequest requestObj = new CsvImportConfirmRequest(List.of(), List.of());
+        String jsonPayload = objectMapper.writeValueAsString(requestObj);
+
+        mockMvc.perform(post("/api/users/{userId}/transactions/import/confirm", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonPayload))
+                .andExpect(status().isCreated());
+
+        verify(incomeService, times(0)).createIncome(any(), any());
+        verify(expenseService, times(0)).createExpense(any(), any());
+    }
+
+    @Test
+    void shouldProcessConfirmedTransactionsWithOnlyExpenses() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        ExpenseRequest expense = new ExpenseRequest(
+                new BigDecimal("50.00"),
+                LocalDate.of(2026, 10, 10),
+                "Internet",
+                "Serviços",
+                CategoryType.STANDARD,
+                Context.PERSONAL,
+                accountId,
+                "Boleto"
+        );
+        CsvImportConfirmRequest requestObj = new CsvImportConfirmRequest(List.of(), List.of(expense));
+        String jsonPayload = objectMapper.writeValueAsString(requestObj);
+
+        mockMvc.perform(post("/api/users/{userId}/transactions/import/confirm", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonPayload))
+                .andExpect(status().isCreated());
+
+        verify(incomeService, times(0)).createIncome(any(), any());
+        verify(expenseService, times(1)).createExpense(eq(userId), any(ExpenseRequest.class));
     }
 }
