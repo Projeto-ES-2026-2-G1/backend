@@ -19,11 +19,11 @@ FROM eclipse-temurin:21-jre-alpine AS runtime
 
 WORKDIR /app
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S -g 10001 appgroup && adduser -S -u 10001 -G appgroup appuser
 
-COPY --from=builder --chown=appuser:appgroup /app/build/libs/*.jar app.jar
+COPY --from=builder --chown=10001:10001 /app/build/libs/*.jar app.jar
 
-USER appuser
+USER 10001:10001
 
 EXPOSE 8080
 
