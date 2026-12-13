@@ -142,4 +142,18 @@ class UserRepositoryIntegrationTest extends AbstractIntegrationTest {
         assertNotNull(saved.getId());
         assertNull(saved.getPhone());
     }
+
+    @Test
+    void shouldPersistMultipleUsersWithoutDocumentAndFindByEmail() {
+        User first = new User(null, "Ana Sem Documento", PASSWORD_HASH, "ana.nodoc@example.com", null);
+        User second = new User(null, "Bruno Sem Documento", PASSWORD_HASH, "bruno.nodoc@example.com", null);
+
+        User savedFirst = users.saveAndFlush(first);
+        User savedSecond = users.saveAndFlush(second);
+
+        assertNull(savedFirst.getDocument());
+        assertNull(savedSecond.getDocument());
+        assertEquals(savedFirst.getId(), users.findByIdentifier("ana.nodoc@example.com").orElseThrow().getId());
+        assertEquals(savedSecond.getId(), users.findByIdentifier("bruno.nodoc@example.com").orElseThrow().getId());
+    }
 }
