@@ -27,9 +27,8 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @NotBlank
     @Pattern(regexp = DOCUMENT_PATTERN)
-    @Column(nullable = false, unique = true, length = 14)
+    @Column(nullable = true, unique = true, length = 14)
     private String document;
 
     @NotBlank

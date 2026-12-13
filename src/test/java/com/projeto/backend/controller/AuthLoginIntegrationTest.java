@@ -135,6 +135,24 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldLoginByEmailForUserWithoutDocument() throws Exception {
+        User user = seedUser(null, "login.nodoc@example.com");
+
+        MvcResult login = login(user.getEmail(), PASSWORD);
+
+        assertEquals(200, login.getResponse().getStatus());
+        JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
+        String token = body.get("token").asText();
+        assertFalse(token.isBlank());
+
+        mockMvc.perform(get("/api/auth/me").with(device.authorization(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().toString()))
+                .andExpect(jsonPath("$.email").value("login.nodoc@example.com"))
+                .andExpect(jsonPath("$.document").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void shouldRejectEmailWithDifferentCase() throws Exception {
         seedUser("55566677788899", "login.case@example.com");
 

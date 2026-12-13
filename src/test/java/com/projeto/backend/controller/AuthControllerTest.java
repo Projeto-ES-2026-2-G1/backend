@@ -84,6 +84,61 @@ class AuthControllerTest {
     }
 
     @Test
+    void shouldRegisterUserWithoutDocument() throws Exception {
+        UUID firstUserId = UUID.randomUUID();
+        UUID secondUserId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-10-25T12:00:00Z");
+        when(userService.register(any(UserRegistrationRequest.class), eq(DEVICE)))
+                .thenReturn(new UserRegistrationResponse(firstUserId, "token-1", createdAt))
+                .thenReturn(new UserRegistrationResponse(secondUserId, "token-2", createdAt));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "name": "Maria Sem Documento",
+                                  "password": "password123",
+                                  "email": "maria.nodoc@example.com"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.userId").value(firstUserId.toString()))
+                .andExpect(jsonPath("$.token").value("token-1"));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "document": "",
+                                  "name": "Joao Documento Vazio",
+                                  "password": "password123",
+                                  "email": "joao.blankdoc@example.com"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.userId").value(secondUserId.toString()))
+                .andExpect(jsonPath("$.token").value("token-2"));
+    }
+
+    @Test
+    void shouldRejectInvalidNonBlankDocument() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "document": "123",
+                                  "name": "Maria Silva",
+                                  "password": "password123",
+                                  "email": "maria@example.com"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("document")));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
     void shouldReturnConflictWhenRegisteringDuplicateUser() throws Exception {
         when(userService.register(any(UserRegistrationRequest.class), eq(DEVICE)))
                 .thenThrow(new DuplicateUserException("Document already registered"));

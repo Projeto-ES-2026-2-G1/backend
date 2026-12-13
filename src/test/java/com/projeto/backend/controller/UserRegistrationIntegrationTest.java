@@ -157,4 +157,59 @@ class UserRegistrationIntegrationTest extends AbstractIntegrationTest {
                         org.hamcrest.Matchers.containsString("password"),
                         org.hamcrest.Matchers.containsString("email"))));
     }
+
+    @Test
+    void shouldRegisterMultipleUsersWithoutDocument() throws Exception {
+        String omittedPayload = """
+                {
+                  "name": "Usuario Sem Campo",
+                  "password": "password123",
+                  "email": "semcampo@example.com"
+                }
+                """;
+        String nullPayload = """
+                {
+                  "document": null,
+                  "name": "Usuario Doc Null",
+                  "password": "password123",
+                  "email": "docnull@example.com"
+                }
+                """;
+        String blankPayload = """
+                {
+                  "document": "   ",
+                  "name": "Usuario Doc Vazio",
+                  "password": "password123",
+                  "email": "docvazio@example.com"
+                }
+                """;
+
+        MvcResult firstResult = mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(omittedPayload))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(nullPayload))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/auth/register")
+                        .with(device.proof())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(blankPayload))
+                .andExpect(status().isCreated());
+
+        String token = objectMapper.readTree(firstResult.getResponse().getContentAsString())
+                .get("token")
+                .asText();
+
+        mockMvc.perform(get("/api/auth/me").with(device.authorization(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("semcampo@example.com"))
+                .andExpect(jsonPath("$.document").value(org.hamcrest.Matchers.nullValue()));
+    }
 }

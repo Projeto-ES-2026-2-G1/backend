@@ -28,7 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -97,6 +99,61 @@ class UserServiceImplTest {
         assertEquals("$2a$10$hashedPassword", savedUser.getPassword());
         assertEquals("maria@example.com", savedUser.getEmail());
         assertNull(savedUser.getPhone());
+    }
+
+    @Test
+    void shouldRegisterUserWithoutDocument() {
+        UUID firstUserId = UUID.randomUUID();
+        UUID secondUserId = UUID.randomUUID();
+        Instant tokenCreatedAt = Instant.now();
+
+        UserRegistrationRequest nullDocRequest = new UserRegistrationRequest(
+                null,
+                "Ana Costa",
+                "senhaSegura123",
+                "ana@example.com",
+                null);
+        UserRegistrationRequest blankDocRequest = new UserRegistrationRequest(
+                "   ",
+                "Bruno Lima",
+                "senhaSegura123",
+                "bruno@example.com",
+                null);
+
+        when(userRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("bruno@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("senhaSegura123")).thenReturn("$2a$10$hashedPassword");
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenAnswer(invocation -> {
+                    User u = invocation.getArgument(0);
+                    ReflectionTestUtils.setField(u, "id", firstUserId);
+                    return u;
+                })
+                .thenAnswer(invocation -> {
+                    User u = invocation.getArgument(0);
+                    ReflectionTestUtils.setField(u, "id", secondUserId);
+                    return u;
+                });
+        when(accessTokenService.issueToken(firstUserId, DEVICE))
+                .thenReturn(new AccessTokenIssueResponse("token-ana", tokenCreatedAt));
+        when(accessTokenService.issueToken(secondUserId, DEVICE))
+                .thenReturn(new AccessTokenIssueResponse("token-bruno", tokenCreatedAt));
+
+        UserRegistrationResponse firstResponse = userService.register(nullDocRequest, DEVICE);
+        UserRegistrationResponse secondResponse = userService.register(blankDocRequest, DEVICE);
+
+        assertEquals(firstUserId, firstResponse.userId());
+        assertEquals("token-ana", firstResponse.token());
+        assertEquals(secondUserId, secondResponse.userId());
+        assertEquals("token-bruno", secondResponse.token());
+
+        verify(userRepository, never()).findByDocument(anyString());
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository, times(2)).saveAndFlush(userCaptor.capture());
+        for (User savedUser : userCaptor.getAllValues()) {
+            assertNull(savedUser.getDocument());
+        }
     }
 
     @Test
