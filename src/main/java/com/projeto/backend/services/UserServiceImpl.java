@@ -37,14 +37,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserRegistrationResponse register(UserRegistrationRequest request, DeviceBinding device) {
-        String document = request.document().trim();
+        String document = (request.document() != null && !request.document().isBlank())
+                ? request.document().trim()
+                : null;
         String name = request.name().trim();
         String email = request.email().trim();
         String phone = (request.phone() != null && !request.phone().isBlank())
                 ? request.phone().trim()
                 : null;
 
-        if (userRepository.findByDocument(document).isPresent()) {
+        if (document != null && userRepository.findByDocument(document).isPresent()) {
             throw new DuplicateUserException("Document already registered");
         }
         if (userRepository.findByEmail(email).isPresent()) {

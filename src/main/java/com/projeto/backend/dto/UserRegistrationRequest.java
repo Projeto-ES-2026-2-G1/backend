@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserRegistrationRequest(
-        @NotBlank
         @Pattern(regexp = "^(\\d{11}|\\d{14})$")
         String document,
 
@@ -26,4 +25,10 @@ public record UserRegistrationRequest(
         @Size(max = 20)
         String phone
 ) {
+    public UserRegistrationRequest {
+        if (document != null) {
+            String trimmed = document.trim();
+            document = trimmed.isEmpty() ? null : trimmed;
+        }
+    }
 }

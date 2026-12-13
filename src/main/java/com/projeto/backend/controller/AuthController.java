@@ -48,7 +48,8 @@ public class AuthController {
     @Loggable
     @Operation(
             summary = "Registra um novo usuário",
-            description = "Cadastra CPF/CNPJ, nome, senha, e-mail e telefone e retorna o ID do usuário e o token de sessão.")
+            description = "Cadastra um novo usuário com CPF/CNPJ (opcional), nome, senha, e-mail e telefone "
+                    + "e retorna o ID do usuário e o token de sessão.")
     @Parameter(in = ParameterIn.HEADER, name = DpopProofService.DPOP_HEADER, required = true,
             description = "Prova DPoP (JWT ES256) sem a claim ath")
     @ApiResponse(responseCode = "201", description = "Usuário registrado com sucesso")
