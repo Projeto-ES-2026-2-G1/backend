@@ -17,6 +17,12 @@ public record DashboardResponse(
         List<MonthlyFlow> cashFlow,
         List<RecentTransaction> recentTransactions) {
 
+    public DashboardResponse {
+        categories = categories == null ? null : List.copyOf(categories);
+        cashFlow = cashFlow == null ? null : List.copyOf(cashFlow);
+        recentTransactions = recentTransactions == null ? null : List.copyOf(recentTransactions);
+    }
+
     public record Period(LocalDate startDate, LocalDate endDate) {
     }
 

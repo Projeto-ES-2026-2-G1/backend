@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -58,9 +59,11 @@ class FinancialTransactionControllerTest {
     @Test
     void shouldReturnCsvPreviewOnUpload() throws Exception {
         UUID userId = UUID.randomUUID();
-        MockMultipartFile file = new MockMultipartFile("file", "extrato.csv", MediaType.TEXT_PLAIN_VALUE, "csv data".getBytes());
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "extrato.csv", MediaType.TEXT_PLAIN_VALUE, "csv data".getBytes(StandardCharsets.UTF_8));
 
-        CsvTransactionPreviewResponse fakeResponse = new CsvTransactionPreviewResponse("extrato.csv", 10, 8, Collections.emptyList());
+        CsvTransactionPreviewResponse fakeResponse = new CsvTransactionPreviewResponse(
+                "extrato.csv", 10, 8, Collections.emptyList());
         when(csvImportService.parseCsvFile(any())).thenReturn(fakeResponse);
 
         mockMvc.perform(multipart("/api/users/{userId}/transactions/import/preview", userId)

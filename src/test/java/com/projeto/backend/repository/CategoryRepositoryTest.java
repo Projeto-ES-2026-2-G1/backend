@@ -59,7 +59,8 @@ class CategoryRepositoryTest extends AbstractIntegrationTest {
 
     @Test
     void shouldFindCategoryByIdAndUserId() {
-        Category custom = categoryRepository.saveAndFlush(new Category("Teste", Context.PERSONAL, CategoryType.CUSTOM, user1));
+        Category custom = categoryRepository.saveAndFlush(
+                new Category("Teste", Context.PERSONAL, CategoryType.CUSTOM, user1));
 
         Optional<Category> found = categoryRepository.findByIdAndUser_Id(custom.getId(), user1.getId());
         Optional<Category> notFound = categoryRepository.findByIdAndUser_Id(custom.getId(), user2.getId());
@@ -72,8 +73,11 @@ class CategoryRepositoryTest extends AbstractIntegrationTest {
     void shouldCheckIfExistsByNameIgnoreCaseAndContextAndUserId() {
         categoryRepository.saveAndFlush(new Category("Viagens", Context.PERSONAL, CategoryType.CUSTOM, user1));
 
-        assertTrue(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("viagens", Context.PERSONAL, user1.getId()));
-        assertFalse(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Viagens", Context.COMPANY, user1.getId()));
-        assertFalse(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Viagens", Context.PERSONAL, user2.getId()));
+        assertTrue(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "viagens", Context.PERSONAL, user1.getId()));
+        assertFalse(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Viagens", Context.COMPANY, user1.getId()));
+        assertFalse(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Viagens", Context.PERSONAL, user2.getId()));
     }
 }

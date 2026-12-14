@@ -5,9 +5,12 @@
         <Package name="~com\.projeto\.backend\.randoop.*"/>
     </Match>
 
-    <!-- Injeção de dependência via construtor (Spring) e retorno de entidades JPA / DTOs -->
+    <!-- Injeção de dependência via construtor (Spring) e retorno de entidades JPA (DTOs são verificados) -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Not>
+            <Package name="~com\.projeto\.backend\.dto.*"/>
+        </Not>
     </Match>
 
     <!-- Validação de parâmetros em construtores de beans Spring (@Transactional/@Scheduled impedem classe final) -->

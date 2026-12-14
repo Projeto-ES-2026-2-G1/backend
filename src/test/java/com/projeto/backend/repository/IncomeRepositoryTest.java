@@ -30,9 +30,11 @@ class IncomeRepositoryTest extends AbstractIntegrationTest {
 
     @Test
     void savesFindsAndFiltersIncome() {
-        User user = userRepository.saveAndFlush(new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
+        User user = userRepository.saveAndFlush(
+                new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
         BankAccount bankAccount = bankAccountRepository.saveAndFlush(
-                new BankAccount("Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
+                new BankAccount(
+                        "Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
 
         Income income = new Income();
         income.setAmount(new BigDecimal("500.00"));
@@ -58,14 +60,18 @@ class IncomeRepositoryTest extends AbstractIntegrationTest {
 
     @Test
     void returnsIncomesByUserContextAndPeriodInDescendingDateOrder() {
-        User user = userRepository.saveAndFlush(new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
+        User user = userRepository.saveAndFlush(
+                new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
         BankAccount bankAccount = bankAccountRepository.saveAndFlush(
-                new BankAccount("Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
+                new BankAccount(
+                        "Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
         Income oldest = saveIncome(bankAccount, LocalDate.of(2026, 1, 10));
         Income newest = saveIncome(bankAccount, LocalDate.of(2026, 1, 12));
         Income middle = saveIncome(bankAccount, LocalDate.of(2026, 1, 11));
 
-        assertOrdered(incomeRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(user.getId()), newest, middle, oldest);
+        assertOrdered(
+                incomeRepository.findByBankAccount_User_IdOrderByDateDescIdDesc(user.getId()),
+                newest, middle, oldest);
         assertOrdered(incomeRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
                 user.getId(), Context.COMPANY), newest, middle, oldest);
         assertOrdered(incomeRepository.findByBankAccount_IdAndDateBetweenOrderByDateDescIdDesc(

@@ -49,11 +49,13 @@ class ExpenseControllerTest {
         UUID userId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         ExpenseRequest request = new ExpenseRequest(
-                new BigDecimal("150.00"), LocalDate.of(2026, 10, 11), "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+                new BigDecimal("150.00"), LocalDate.of(2026, 10, 11), "Conta de Luz", "Energia",
+                CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
         );
 
         ExpenseResponse response = new ExpenseResponse(
-                UUID.randomUUID(), new BigDecimal("150.00"), LocalDate.of(2026, 10, 11), "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+                UUID.randomUUID(), new BigDecimal("150.00"), LocalDate.of(2026, 10, 11),
+                "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
         );
 
         when(expenseService.createExpense(eq(userId), any())).thenReturn(response);
@@ -83,7 +85,8 @@ class ExpenseControllerTest {
         UUID expenseId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         ExpenseResponse response = new ExpenseResponse(
-                expenseId, new BigDecimal("150.00"), LocalDate.of(2026, 10, 11), "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+                expenseId, new BigDecimal("150.00"), LocalDate.of(2026, 10, 11),
+                "Conta de Luz", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
         );
 
         when(expenseService.getExpense(userId, expenseId)).thenReturn(response);
@@ -102,11 +105,13 @@ class ExpenseControllerTest {
         UUID expenseId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         ExpenseRequest request = new ExpenseRequest(
-                new BigDecimal("200.00"), LocalDate.of(2026, 10, 11), "Conta de Luz Atualizada", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+                new BigDecimal("200.00"), LocalDate.of(2026, 10, 11), "Conta de Luz Atualizada",
+                "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
         );
 
         ExpenseResponse response = new ExpenseResponse(
-                expenseId, new BigDecimal("200.00"), LocalDate.of(2026, 10, 11), "Conta de Luz Atualizada", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
+                expenseId, new BigDecimal("200.00"), LocalDate.of(2026, 10, 11),
+                "Conta de Luz Atualizada", "Energia", CategoryType.STANDARD, Context.COMPANY, accountId, "PIX"
         );
 
         when(expenseService.updateExpense(eq(userId), eq(expenseId), any())).thenReturn(response);

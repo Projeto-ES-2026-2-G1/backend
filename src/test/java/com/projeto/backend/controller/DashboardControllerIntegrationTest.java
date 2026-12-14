@@ -68,8 +68,10 @@ class DashboardControllerIntegrationTest extends AbstractIntegrationTest {
     void setUp() {
         user = createUser();
         otherUser = createUser();
-        companyAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PJ", "Banco", BigDecimal.valueOf(1000.0), Context.COMPANY, user));
-        personalAccount = bankAccounts.saveAndFlush(new BankAccount("Conta PF", "Banco", BigDecimal.valueOf(200.0), Context.PERSONAL, user));
+        companyAccount = bankAccounts.saveAndFlush(new BankAccount(
+                "Conta PJ", "Banco", BigDecimal.valueOf(1000.0), Context.COMPANY, user));
+        personalAccount = bankAccounts.saveAndFlush(new BankAccount(
+                "Conta PF", "Banco", BigDecimal.valueOf(200.0), Context.PERSONAL, user));
 
         income("3000.00", "2026-11-05", "Vendas", Context.COMPANY, companyAccount);
         income("500.00", "2026-11-20", "Outros", Context.PERSONAL, personalAccount);

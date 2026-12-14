@@ -97,15 +97,11 @@ class DeviceRepositoryIntegrationTest extends AbstractIntegrationTest {
         int deleted = devices.deleteLastSeenAtBefore(now.minus(Duration.ofDays(30)));
 
         assertEquals(1, deleted);
-        assertEquals(1, countRows("devices", owner));
-        assertEquals(1, countRows("access_tokens", owner));
+        assertEquals(1, countRows(jdbcTemplate, "devices", owner));
+        assertEquals(1, countRows(jdbcTemplate, "access_tokens", owner));
         assertTrue(devices.findByUser_IdAndJkt(owner.getId(), "b".repeat(43)).isPresent());
     }
 
-    private int countRows(String table, User user) {
-        return jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class, user.getId());
-    }
 
     @Test
     void shouldDeleteDevicesWhenOwnerIsDeleted() {

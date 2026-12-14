@@ -42,7 +42,8 @@ class CategoryControllerTest {
     void shouldListCategories() throws Exception {
         UUID userId = UUID.randomUUID();
         when(categoryService.listAvailableCategories(Context.PERSONAL, userId))
-                .thenReturn(List.of(new CategoryResponse(UUID.randomUUID(), "Alimentação", Context.PERSONAL, CategoryType.STANDARD, null)));
+                .thenReturn(List.of(new CategoryResponse(
+                        UUID.randomUUID(), "Alimentação", Context.PERSONAL, CategoryType.STANDARD, null)));
 
         mockMvc.perform(get("/api/users/{userId}/categories", userId)
                         .param("context", "PERSONAL"))

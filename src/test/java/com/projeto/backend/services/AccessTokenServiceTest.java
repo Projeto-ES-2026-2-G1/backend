@@ -59,7 +59,8 @@ class AccessTokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AccessTokenService(accessTokenRepository, userRepository, deviceRepository, Duration.ofMinutes(30));
+        service = new AccessTokenService(
+                accessTokenRepository, userRepository, deviceRepository, Duration.ofMinutes(30));
     }
 
     @Test

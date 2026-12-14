@@ -224,12 +224,12 @@ class BankAccountControllerIntegrationTest extends AbstractIntegrationTest {
 
     private String requestBody(String name, double initialBalance, String context) {
         return """
-                {
-                  "name": "%s",
-                  "financialInstitution": "Bank",
-                  "initialBalance": %s,
-                  "context": "%s"
-                }
+                {%n\
+                  "name": "%s",%n\
+                  "financialInstitution": "Bank",%n\
+                  "initialBalance": %s,%n\
+                  "context": "%s"%n\
+                }%n\
                 """.formatted(name, initialBalance, context);
     }
 }

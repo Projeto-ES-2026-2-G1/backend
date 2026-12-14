@@ -198,9 +198,15 @@ class DpopProofVerifierTest {
 
     @Test
     void shouldNormalizeUriPortsAndPaths() {
-        assertEquals("http://simplimei.lan/api", DpopProofVerifier.normalize(URI.create("HTTP://SimpliMEI.lan:80/api")));
-        assertEquals("https://simplimei.lan/api", DpopProofVerifier.normalize(URI.create("HTTPS://SimpliMEI.lan:443/api")));
-        assertEquals("http://simplimei.lan:8080/api", DpopProofVerifier.normalize(URI.create("http://simplimei.lan:8080/api")));
+        assertEquals(
+                "http://simplimei.lan/api",
+                DpopProofVerifier.normalize(URI.create("HTTP://SimpliMEI.lan:80/api")));
+        assertEquals(
+                "https://simplimei.lan/api",
+                DpopProofVerifier.normalize(URI.create("HTTPS://SimpliMEI.lan:443/api")));
+        assertEquals(
+                "http://simplimei.lan:8080/api",
+                DpopProofVerifier.normalize(URI.create("http://simplimei.lan:8080/api")));
         assertEquals("http://simplimei.lan/", DpopProofVerifier.normalize(URI.create("http://simplimei.lan")));
         assertEquals("http://simplimei.lan/", DpopProofVerifier.normalize(URI.create("http://simplimei.lan/")));
     }
@@ -208,7 +214,9 @@ class DpopProofVerifierTest {
     @Test
     void shouldRejectNonAbsoluteUriInNormalize() {
         assertThrows(InvalidDpopProofException.class, () -> DpopProofVerifier.normalize(URI.create("/relative/path")));
-        assertThrows(InvalidDpopProofException.class, () -> DpopProofVerifier.normalize(URI.create("mailto:test@example.com")));
+        assertThrows(
+                InvalidDpopProofException.class,
+                () -> DpopProofVerifier.normalize(URI.create("mailto:test@example.com")));
     }
 
     @Test

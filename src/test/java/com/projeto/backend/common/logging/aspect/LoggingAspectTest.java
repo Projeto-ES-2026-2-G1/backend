@@ -27,7 +27,7 @@ class LoggingAspectTest {
     static class CustomErrorResponseException extends RuntimeException implements ErrorResponse {
         private final HttpStatusCode statusCode;
 
-        public CustomErrorResponseException(HttpStatusCode statusCode) {
+        CustomErrorResponseException(HttpStatusCode statusCode) {
             this.statusCode = statusCode;
         }
 

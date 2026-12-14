@@ -58,13 +58,15 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public CategoryResponse updateCategory(UUID userId, UUID categoryId, CategoryRequest request) {
         Category category = categoryRepository.findByIdAndUser_Id(categoryId, userId)
-                .orElseThrow(() -> new EntityNotFoundException("Categoria personalizada não encontrada ou não pertence a você."));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Categoria personalizada não encontrada ou não pertence a você."));
 
         boolean nameChanged = !category.getName().equalsIgnoreCase(request.name().trim());
         boolean contextChanged = category.getContext() != request.context();
 
-        if ((nameChanged || contextChanged) &&
-                categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(request.name(), request.context(), userId)) {
+        if ((nameChanged || contextChanged)
+                && categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                request.name(), request.context(), userId)) {
             throw new IllegalArgumentException("Você já possui uma categoria com este nome neste contexto.");
         }
 
@@ -78,7 +80,8 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public void deleteCategory(UUID userId, UUID categoryId) {
         Category category = categoryRepository.findByIdAndUser_Id(categoryId, userId)
-                .orElseThrow(() -> new EntityNotFoundException("Categoria personalizada não encontrada ou não pertence a você."));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Categoria personalizada não encontrada ou não pertence a você."));
 
         categoryRepository.delete(category);
     }

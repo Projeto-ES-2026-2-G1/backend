@@ -60,7 +60,8 @@ class DashboardServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new DashboardServiceImpl(queries, bankAccounts, CLOCK);
-        lenient().when(queries.totals(any())).thenReturn(new Totals(new BigDecimal("3500.00"), new BigDecimal("2050.00")));
+        lenient().when(queries.totals(any()))
+                .thenReturn(new Totals(new BigDecimal("3500.00"), new BigDecimal("2050.00")));
         lenient().when(queries.withdrawals(any())).thenReturn(new Withdrawals(new BigDecimal("400.00"), 1));
         lenient().when(queries.balances(any())).thenReturn(Map.of(Context.COMPANY, new BigDecimal("1000.00")));
         lenient().when(queries.categoryTotals(any())).thenReturn(List.of());

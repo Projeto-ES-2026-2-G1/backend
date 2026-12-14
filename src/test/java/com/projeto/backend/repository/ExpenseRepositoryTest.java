@@ -34,9 +34,11 @@ class ExpenseRepositoryTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        User user = userRepository.saveAndFlush(new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
+        User user = userRepository.saveAndFlush(
+                new User("12345678901", "Mary Smith", "hash", "mary@example.com", null));
         bankAccount = bankAccountRepository.saveAndFlush(
-                new BankAccount("Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
+                new BankAccount(
+                        "Checking account", "Example Bank", BigDecimal.valueOf(1000.0), Context.PERSONAL, user));
     }
 
     private Expense saveExpense() {
@@ -87,8 +89,10 @@ class ExpenseRepositoryTest extends AbstractIntegrationTest {
 
         UUID userId = bankAccount.getUser().getId();
 
-        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.PERSONAL)).hasSize(1);
-        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(userId, Context.COMPANY)).isEmpty();
+        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
+                userId, Context.PERSONAL)).hasSize(1);
+        assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
+                userId, Context.COMPANY)).isEmpty();
         assertThat(expenseRepository.findByBankAccount_User_IdAndContextOrderByDateDescIdDesc(
             UUID.randomUUID(), Context.PERSONAL)).isEmpty();
     }

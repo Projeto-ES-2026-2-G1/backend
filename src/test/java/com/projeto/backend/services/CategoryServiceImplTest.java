@@ -47,7 +47,6 @@ class CategoryServiceImplTest {
     @Test
     void shouldListAvailableCategories() {
         UUID userId = UUID.randomUUID();
-        User user = createValidUser(userId);
 
         Category cat = new Category("Vendas", Context.COMPANY, CategoryType.STANDARD, null);
         when(categoryRepository.findAvailableCategories(Context.COMPANY, userId)).thenReturn(List.of(cat));
@@ -65,7 +64,8 @@ class CategoryServiceImplTest {
         User user = createValidUser(userId);
         CategoryRequest request = new CategoryRequest("Freelance", Context.PERSONAL);
 
-        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Freelance", Context.PERSONAL, userId)).thenReturn(false);
+        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Freelance", Context.PERSONAL, userId)).thenReturn(false);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         when(categoryRepository.save(any(Category.class))).thenAnswer(i -> i.getArgument(0));
@@ -82,7 +82,8 @@ class CategoryServiceImplTest {
         UUID userId = UUID.randomUUID();
         CategoryRequest request = new CategoryRequest("Freelance", Context.PERSONAL);
 
-        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Freelance", Context.PERSONAL, userId)).thenReturn(true);
+        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Freelance", Context.PERSONAL, userId)).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class, () -> categoryService.createCategory(userId, request));
     }
@@ -96,7 +97,8 @@ class CategoryServiceImplTest {
         CategoryRequest request = new CategoryRequest("Novo", Context.PERSONAL);
 
         when(categoryRepository.findByIdAndUser_Id(catId, userId)).thenReturn(Optional.of(category));
-        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Novo", Context.PERSONAL, userId)).thenReturn(false);
+        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Novo", Context.PERSONAL, userId)).thenReturn(false);
         when(categoryRepository.save(any(Category.class))).thenReturn(category);
 
         CategoryResponse response = categoryService.updateCategory(userId, catId, request);
@@ -134,7 +136,8 @@ class CategoryServiceImplTest {
         CategoryRequest request = new CategoryRequest("Novo", Context.PERSONAL);
 
         when(categoryRepository.findByIdAndUser_Id(catId, userId)).thenReturn(Optional.of(category));
-        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id("Novo", Context.PERSONAL, userId)).thenReturn(true);
+        when(categoryRepository.existsByNameIgnoreCaseAndContextAndUser_Id(
+                "Novo", Context.PERSONAL, userId)).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class, () -> categoryService.updateCategory(userId, catId, request));
     }

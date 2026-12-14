@@ -70,7 +70,7 @@ tasks.named('jacocoTestReport') {
     }
 }
 checkstyle {
-    ignoreFailures = true
+    ignoreFailures = false
 }
 
 tasks.withType(Checkstyle).configureEach {
@@ -97,7 +97,7 @@ tasks.withType(Pmd).configureEach {
 }
 
 spotbugs {
-    ignoreFailures = true
+    ignoreFailures = false
     excludeFilter = file('config/spotbugs/exclude.xml')
 }
 

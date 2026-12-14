@@ -53,17 +53,39 @@ public class Category {
         this.user = user;
     }
 
-    public UUID getId() { return id; }
+    public UUID getId() {
+        return id;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public String getName() {
+        return name;
+    }
 
-    public Context getContext() { return context; }
-    public void setContext(Context context) { this.context = context; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public CategoryType getType() { return type; }
-    public void setType(CategoryType type) { this.type = type; }
+    public Context getContext() {
+        return context;
+    }
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
+    public void setContext(Context context) {
+        this.context = context;
+    }
+
+    public CategoryType getType() {
+        return type;
+    }
+
+    public void setType(CategoryType type) {
+        this.type = type;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
 }

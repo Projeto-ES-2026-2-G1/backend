@@ -8,4 +8,7 @@ public record CsvTransactionPreviewResponse(
         int validRows,
         List<CsvTransactionPreviewItem> previewItems
 ) {
+    public CsvTransactionPreviewResponse {
+        previewItems = previewItems == null ? null : List.copyOf(previewItems);
+    }
 }

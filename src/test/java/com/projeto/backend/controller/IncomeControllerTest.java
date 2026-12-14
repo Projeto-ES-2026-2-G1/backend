@@ -49,11 +49,13 @@ class IncomeControllerTest {
         UUID userId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         IncomeRequest request = new IncomeRequest(
-                new BigDecimal("500.00"), LocalDate.of(2026, 10, 10), "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+                new BigDecimal("500.00"), LocalDate.of(2026, 10, 10), "Venda", "Venda",
+                CategoryType.STANDARD, Context.COMPANY, accountId
         );
 
         IncomeResponse response = new IncomeResponse(
-                UUID.randomUUID(), new BigDecimal("500.00"), LocalDate.of(2026, 10, 10), "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+                UUID.randomUUID(), new BigDecimal("500.00"), LocalDate.of(2026, 10, 10),
+                "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
         );
 
         when(incomeService.createIncome(eq(userId), any())).thenReturn(response);
@@ -82,7 +84,8 @@ class IncomeControllerTest {
         UUID incomeId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         IncomeResponse response = new IncomeResponse(
-                incomeId, new BigDecimal("500.00"), LocalDate.of(2026, 10, 10), "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+                incomeId, new BigDecimal("500.00"), LocalDate.of(2026, 10, 10),
+                "Venda", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
         );
 
         when(incomeService.getIncome(userId, incomeId)).thenReturn(response);
@@ -101,11 +104,13 @@ class IncomeControllerTest {
         UUID incomeId = UUID.randomUUID();
         UUID accountId = UUID.randomUUID();
         IncomeRequest request = new IncomeRequest(
-                new BigDecimal("600.00"), LocalDate.of(2026, 10, 10), "Venda Atualizada", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+                new BigDecimal("600.00"), LocalDate.of(2026, 10, 10), "Venda Atualizada",
+                "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
         );
 
         IncomeResponse response = new IncomeResponse(
-                incomeId, new BigDecimal("600.00"), LocalDate.of(2026, 10, 10), "Venda Atualizada", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
+                incomeId, new BigDecimal("600.00"), LocalDate.of(2026, 10, 10),
+                "Venda Atualizada", "Venda", CategoryType.STANDARD, Context.COMPANY, accountId
         );
 
         when(incomeService.updateIncome(eq(userId), eq(incomeId), any())).thenReturn(response);

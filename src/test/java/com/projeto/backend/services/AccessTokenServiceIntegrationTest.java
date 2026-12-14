@@ -80,8 +80,8 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
         accessTokenService.issueToken(user.getId(), new DeviceBinding("b".repeat(43), "Android"));
         accessTokenRepository.flush();
 
-        assertEquals(2, countRows("devices", user));
-        assertEquals(3, countRows("access_tokens", user));
+        assertEquals(2, countRows(jdbcTemplate, "devices", user));
+        assertEquals(3, countRows(jdbcTemplate, "access_tokens", user));
         Device reused = deviceRepository.findByUser_IdAndJkt(user.getId(), JKT).orElseThrow();
         assertEquals("Firefox 141", reused.getUserAgent());
     }
@@ -136,10 +136,6 @@ class AccessTokenServiceIntegrationTest extends AbstractIntegrationTest {
         assertTrue(accessTokenRepository.findByTokenHash(recentToken.getTokenHash()).isPresent());
     }
 
-    private int countRows(String table, User user) {
-        return jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class, user.getId());
-    }
 
     private Device deviceOf(User user) {
         return deviceRepository.saveAndFlush(new Device(user, JKT, null));
