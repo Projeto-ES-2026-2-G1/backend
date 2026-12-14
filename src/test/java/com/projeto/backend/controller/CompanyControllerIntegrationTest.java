@@ -77,13 +77,13 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         User user = createUser();
         String cnpj = uniqueCnpj();
         String request = """
-                {
-                  "name": "Empresa Maria",
-                  "fantasyName": "Maria Store",
-                  "businessType": "COMERCIO",
-                  "cnpj": "%s",
-                  "primaryCompany": true
-                }
+                {%n\
+                  "name": "Empresa Maria",%n\
+                  "fantasyName": "Maria Store",%n\
+                  "businessType": "COMERCIO",%n\
+                  "cnpj": "%s",%n\
+                  "primaryCompany": true%n\
+                }%n\
                 """.formatted(cnpj);
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
@@ -182,11 +182,11 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 false,
                 user));
         String request = """
-                {
-                  "name": "Empresa duplicada",
-                  "businessType": "SERVICOS",
-                  "cnpj": "%s"
-                }
+                {%n\
+                  "name": "Empresa duplicada",%n\
+                  "businessType": "SERVICOS",%n\
+                  "cnpj": "%s"%n\
+                }%n\
                 """.formatted(cnpj);
 
         mockMvc.perform(post("/api/users/{userId}/companies", user.getId())
@@ -209,13 +209,13 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 false,
                 user));
         String request = """
-                {
-                  "name": "Nome atualizado",
-                  "fantasyName": "Fantasia atualizada",
-                  "businessType": "SERVICOS",
-                  "cnpj": "%s",
-                  "primaryCompany": true
-                }
+                {%n\
+                  "name": "Nome atualizado",%n\
+                  "fantasyName": "Fantasia atualizada",%n\
+                  "businessType": "SERVICOS",%n\
+                  "cnpj": "%s",%n\
+                  "primaryCompany": true%n\
+                }%n\
                 """.formatted(cnpj);
 
         mockMvc.perform(put("/api/users/{userId}/companies/{companyId}", user.getId(), company.getId())
@@ -322,11 +322,11 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
                 false,
                 owner));
         String request = """
-                {
-                  "name": "Empresa atualizada",
-                  "businessType": "SERVICOS",
-                  "cnpj": "%s"
-                }
+                {%n\
+                  "name": "Empresa atualizada",%n\
+                  "businessType": "SERVICOS",%n\
+                  "cnpj": "%s"%n\
+                }%n\
                 """.formatted(cnpj);
 
         mockMvc.perform(put(

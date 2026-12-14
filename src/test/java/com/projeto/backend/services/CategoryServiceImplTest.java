@@ -47,7 +47,6 @@ class CategoryServiceImplTest {
     @Test
     void shouldListAvailableCategories() {
         UUID userId = UUID.randomUUID();
-        User user = createValidUser(userId);
 
         Category cat = new Category("Vendas", Context.COMPANY, CategoryType.STANDARD, null);
         when(categoryRepository.findAvailableCategories(Context.COMPANY, userId)).thenReturn(List.of(cat));

@@ -71,6 +71,9 @@ class DpopAuthenticationFilterPathTest extends AbstractIntegrationTest {
             out.flush();
             String statusLine = new BufferedReader(
                     new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII)).readLine();
+            if (statusLine == null) {
+                throw new IllegalStateException("Empty HTTP response for path: " + rawPath);
+            }
             return Integer.parseInt(statusLine.split(" ")[1]);
         }
     }

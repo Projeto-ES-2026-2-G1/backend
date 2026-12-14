@@ -189,7 +189,7 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
 
         assertEquals(401, login.getResponse().getStatus());
         assertEquals("{\"error\":\"Invalid DPoP proof\"}", login.getResponse().getContentAsString());
-        assertEquals(0, countRows("devices", user));
+        assertEquals(0, countRows(jdbcTemplate, "devices", user));
     }
 
     @Test
@@ -206,7 +206,7 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
                 .andReturn();
 
         assertEquals(401, login.getResponse().getStatus());
-        assertEquals(0, countRows("devices", user));
+        assertEquals(0, countRows(jdbcTemplate, "devices", user));
     }
 
     @Test
@@ -242,18 +242,14 @@ class AuthLoginIntegrationTest extends AbstractIntegrationTest {
 
         login(user.getDocument(), PASSWORD);
         login(user.getDocument(), PASSWORD);
-        assertEquals(1, countRows("devices", user));
-        assertEquals(2, countRows("access_tokens", user));
+        assertEquals(1, countRows(jdbcTemplate, "devices", user));
+        assertEquals(2, countRows(jdbcTemplate, "access_tokens", user));
 
         DpopTestSupport otherDevice = new DpopTestSupport();
         login(user.getDocument(), PASSWORD, otherDevice.proof("POST", "http://localhost/api/auth/login", null));
-        assertEquals(2, countRows("devices", user));
+        assertEquals(2, countRows(jdbcTemplate, "devices", user));
     }
 
-    private int countRows(String table, User user) {
-        return jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class, user.getId());
-    }
 
     private User seedUser(String document, String email) {
         User user = userRepository.saveAndFlush(
