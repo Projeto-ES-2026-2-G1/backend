@@ -58,7 +58,8 @@ class AccessTokenCleanupServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ZERO, Duration.ofDays(30)));
         assertThrows(IllegalArgumentException.class,
-                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(-1), Duration.ofDays(30)));
+                () -> new AccessTokenCleanupService(
+                        accessTokenRepository, Duration.ofMinutes(-1), Duration.ofDays(30)));
     }
 
     @Test
@@ -66,6 +67,7 @@ class AccessTokenCleanupServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(30), Duration.ZERO));
         assertThrows(IllegalArgumentException.class,
-                () -> new AccessTokenCleanupService(accessTokenRepository, Duration.ofMinutes(30), Duration.ofDays(-1)));
+                () -> new AccessTokenCleanupService(
+                        accessTokenRepository, Duration.ofMinutes(30), Duration.ofDays(-1)));
     }
 }

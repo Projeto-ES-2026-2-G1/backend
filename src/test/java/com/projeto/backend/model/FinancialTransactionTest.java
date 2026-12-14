@@ -2,10 +2,7 @@ package com.projeto.backend.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import java.lang.reflect.Field;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import jakarta.persistence.Column;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MappedSuperclass;

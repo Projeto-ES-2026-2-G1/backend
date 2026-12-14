@@ -32,7 +32,8 @@ class CsvImportServiceImplTest {
                 10/10/2026,Pagamento Cliente,"5.000,00"
                 11/10/2026,Conta de Luz,"-150,50"
                 """;
-        MultipartFile file = new MockMultipartFile("file", "extrato.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
+        MultipartFile file = new MockMultipartFile(
+                "file", "extrato.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
 
         CsvTransactionPreviewResponse response = csvImportService.parseCsvFile(file);
 
@@ -60,7 +61,8 @@ class CsvImportServiceImplTest {
                 data_errada,Salario,5000.00
                 11/10/2026,Mercado,valor_invalido
                 """;
-        MultipartFile file = new MockMultipartFile("file", "extrato.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
+        MultipartFile file = new MockMultipartFile(
+                "file", "extrato.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
 
         CsvTransactionPreviewResponse response = csvImportService.parseCsvFile(file);
 
@@ -77,7 +79,8 @@ class CsvImportServiceImplTest {
     @Test
     void shouldParseCsvWithoutHeadersUsingIndexFallback() {
         String csvContent = "Coluna1,Coluna2,Coluna3\n15/10/2026,Venda Balcao,150.00\n";
-        MultipartFile file = new MockMultipartFile("file", "extrato_limpo.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
+        MultipartFile file = new MockMultipartFile(
+                "file", "extrato_limpo.csv", "text/csv", csvContent.getBytes(StandardCharsets.UTF_8));
 
         CsvTransactionPreviewResponse response = csvImportService.parseCsvFile(file);
 

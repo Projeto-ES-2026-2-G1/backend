@@ -142,7 +142,8 @@ class DashboardQueryRepositoryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void shouldCountPersonalExpensesPaidWithCompanyAccountsAsWithdrawals() {
-        DashboardQueryRepository.Withdrawals withdrawals = dashboard.withdrawals(filter(Context.COMPANY, null, null, null));
+        DashboardQueryRepository.Withdrawals withdrawals = dashboard.withdrawals(
+                filter(Context.COMPANY, null, null, null));
 
         assertThat(withdrawals.total()).isEqualByComparingTo("400.00");
         assertThat(withdrawals.count()).isEqualTo(1);

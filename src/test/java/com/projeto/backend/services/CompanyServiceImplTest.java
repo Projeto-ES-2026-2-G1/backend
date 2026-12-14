@@ -245,7 +245,8 @@ class CompanyServiceImplTest {
         ReflectionTestUtils.setField(otherPrimary, "id", UUID.randomUUID());
 
         when(companyRepository.findByIdAndUser_Id(companyId, userId)).thenReturn(Optional.of(company));
-        when(companyRepository.findAllByUser_IdAndPrimaryCompanyTrue(userId)).thenReturn(List.of(company, otherPrimary));
+        when(companyRepository.findAllByUser_IdAndPrimaryCompanyTrue(userId))
+                .thenReturn(List.of(company, otherPrimary));
         when(companyRepository.saveAndFlush(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         CompanyResponse response = companyService.updateCompany(userId, companyId, request);

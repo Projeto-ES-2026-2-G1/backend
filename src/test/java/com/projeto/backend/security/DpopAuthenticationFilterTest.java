@@ -89,7 +89,8 @@ class DpopAuthenticationFilterTest {
 
         org.junit.jupiter.api.Assertions.assertEquals(200, response.getStatus());
         verify(filterChain).doFilter(request, response);
-        org.junit.jupiter.api.Assertions.assertEquals(principal, request.getAttribute(AuthenticatedPrincipal.REQUEST_ATTRIBUTE));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                principal, request.getAttribute(AuthenticatedPrincipal.REQUEST_ATTRIBUTE));
     }
 
     @Test
