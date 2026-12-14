@@ -17,7 +17,8 @@ public class LoggingAspect {
 
     private static final Logger logger = LoggerFactory.getLogger(LoggingAspect.class);
 
-    @Around("@annotation(com.projeto.backend.common.logging.aspect.Loggable) || @within(com.projeto.backend.common.logging.aspect.Loggable)")
+    @Around("@annotation(com.projeto.backend.common.logging.aspect.Loggable) "
+            + "|| @within(com.projeto.backend.common.logging.aspect.Loggable)")
     public Object logExecution(ProceedingJoinPoint joinPoint) throws Throwable {
         String className = joinPoint.getSignature().getDeclaringType().getSimpleName();
         String methodName = joinPoint.getSignature().getName();
